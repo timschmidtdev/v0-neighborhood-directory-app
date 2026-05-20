@@ -26,7 +26,7 @@ export function InviteScreen() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary mb-4">
             <Home className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Maple Grove</h1>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Rustic Lodge</h1>
           <p className="text-muted-foreground mt-1">Your neighborhood, connected</p>
         </div>
 
@@ -43,7 +43,7 @@ export function InviteScreen() {
               </label>
               <Input
                 id="invite-code"
-                placeholder="e.g. MAPLE2024"
+                placeholder="e.g. RUSTIC2026"
                 value={code}
                 onChange={(e) => { setCode(e.target.value); setError(""); }}
                 className="uppercase tracking-widest text-center text-lg h-12"

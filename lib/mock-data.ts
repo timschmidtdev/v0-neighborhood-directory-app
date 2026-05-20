@@ -1,16 +1,16 @@
 import type { Household, PendingSignup } from "./types";
 
-export const VALID_INVITE_CODES = ["MAPLE2024", "OAK123", "WILLOW99"];
+export const VALID_INVITE_CODES = ["RUSTIC2026", "OAK123", "WILLOW99"];
 
 export const MOCK_HOUSEHOLDS: Household[] = [
   {
     id: "h1",
-    address: "42 Maple Street",
+    address: "42 Rustic Lodge",
     phone: "(555) 234-5678",
     notes: "Two dogs: Biscuit & Mochi. Kids: Emma (8), Jack (5).",
     people: [
-      { id: "p1", name: "Sarah Chen", email: "sarah@maple42.com", cell: "(555) 234-5679" },
-      { id: "p2", name: "David Chen", email: "david@maple42.com", cell: "(555) 234-5680" },
+      { id: "p1", name: "Sarah Chen", email: "sarah@rustic42.com", cell: "(555) 234-5679" },
+      { id: "p2", name: "David Chen", email: "david@rustic42.com", cell: "(555) 234-5680" },
     ],
     sharedItems: [
       {
