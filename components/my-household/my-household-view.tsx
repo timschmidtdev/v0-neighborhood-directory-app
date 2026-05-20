@@ -1,0 +1,446 @@
+"use client";
+
+import { useState } from "react";
+import { useData } from "@/lib/data-context";
+import { useAuth } from "@/lib/auth-context";
+import {
+  SHARED_ITEM_CATEGORIES, RECOMMENDATION_CATEGORIES, RECIPE_CATEGORIES,
+  type SharedItemCategory, type RecommendationCategory, type RecipeCategory,
+  type Person, type SharedItem, type Recommendation, type Recipe,
+} from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PhotoUpload } from "@/components/shared/photo-upload";
+import { Pencil, Trash2, Plus, Check, X as XIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function SectionHeader({ title, onAdd, addLabel }: { title: string; onAdd: () => void; addLabel: string }) {
+  return (
+    <div className="flex items-center justify-between mb-3">
+      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{title}</h2>
+      <Button variant="outline" size="sm" onClick={onAdd} className="h-7 text-xs gap-1">
+        <Plus className="w-3.5 h-3.5" />
+        {addLabel}
+      </Button>
+    </div>
+  );
+}
+
+function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      <Button variant="ghost" size="icon" className="w-7 h-7" onClick={onEdit} aria-label="Edit">
+        <Pencil className="w-3.5 h-3.5" />
+      </Button>
+      <Button variant="ghost" size="icon" className="w-7 h-7 text-destructive hover:text-destructive" onClick={onDelete} aria-label="Delete">
+        <Trash2 className="w-3.5 h-3.5" />
+      </Button>
+    </div>
+  );
+}
+
+function SelectField<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly T[]; onChange: (v: T) => void }) {
+  return (
+    <div>
+      <label className="block text-xs font-medium text-foreground mb-1">{label}</label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function TextField({ label, value, onChange, placeholder, multiline }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean }) {
+  return (
+    <div>
+      <label className="block text-xs font-medium text-foreground mb-1">{label}</label>
+      {multiline ? (
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          rows={3}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+        />
+      ) : (
+        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+      )}
+    </div>
+  );
+}
+
+// ─── People ──────────────────────────────────────────────────────────────────
+
+function PersonRow({ person, hid }: { person: Person; hid: string }) {
+  const { updatePerson, deletePerson } = useData();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(person);
+
+  const save = () => { updatePerson(hid, person.id, { name: draft.name, email: draft.email, cell: draft.cell }); setEditing(false); };
+  const cancel = () => { setDraft(person); setEditing(false); };
+
+  if (editing) {
+    return (
+      <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
+          <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} />
+        </div>
+        <TextField label="Email" value={draft.email} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} />
+        <div className="flex gap-2">
+          <Button size="sm" className="h-7 gap-1" onClick={save}><Check className="w-3.5 h-3.5" />Save</Button>
+          <Button size="sm" variant="outline" className="h-7 gap-1" onClick={cancel}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-4 flex items-start justify-between gap-3">
+      <div>
+        <p className="font-medium text-foreground">{person.name}</p>
+        <p className="text-xs text-muted-foreground">{person.email} · {person.cell}</p>
+      </div>
+      <RowActions onEdit={() => setEditing(true)} onDelete={() => deletePerson(hid, person.id)} />
+    </div>
+  );
+}
+
+function AddPersonForm({ hid, onDone }: { hid: string; onDone: () => void }) {
+  const { addPerson } = useData();
+  const [draft, setDraft] = useState({ name: "", email: "", cell: "" });
+  const save = () => {
+    if (!draft.name.trim()) return;
+    addPerson(hid, draft);
+    onDone();
+  };
+  return (
+    <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} placeholder="Full name" />
+        <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} placeholder="(555) 000-0000" />
+      </div>
+      <TextField label="Email" value={draft.email} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} placeholder="you@example.com" />
+      <div className="flex gap-2">
+        <Button size="sm" className="h-7 gap-1" onClick={save} disabled={!draft.name.trim()}><Check className="w-3.5 h-3.5" />Add</Button>
+        <Button size="sm" variant="outline" className="h-7 gap-1" onClick={onDone}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Shared Items ─────────────────────────────────────────────────────────────
+
+function SharedItemRow({ item, hid }: { item: SharedItem; hid: string }) {
+  const { updateSharedItem, deleteSharedItem } = useData();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(item);
+  const save = () => { updateSharedItem(hid, item.id, { title: draft.title, description: draft.description, category: draft.category, photos: draft.photos }); setEditing(false); };
+  const cancel = () => { setDraft(item); setEditing(false); };
+
+  if (editing) {
+    return (
+      <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Title" value={draft.title} onChange={(v) => setDraft((d) => ({ ...d, title: v }))} />
+          <SelectField label="Category" value={draft.category} options={SHARED_ITEM_CATEGORIES} onChange={(v) => setDraft((d) => ({ ...d, category: v }))} />
+        </div>
+        <TextField label="Description" value={draft.description} onChange={(v) => setDraft((d) => ({ ...d, description: v }))} multiline />
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">Photos</label>
+          <PhotoUpload photos={draft.photos} onChange={(photos) => setDraft((d) => ({ ...d, photos }))} />
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" className="h-7 gap-1" onClick={save}><Check className="w-3.5 h-3.5" />Save</Button>
+          <Button size="sm" variant="outline" className="h-7 gap-1" onClick={cancel}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-4 flex items-start justify-between gap-3">
+      <div>
+        <p className="font-medium text-foreground">{item.title}</p>
+        <p className="text-xs text-muted-foreground">{item.category} · {item.photos.length} photo(s)</p>
+        <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{item.description}</p>
+      </div>
+      <RowActions onEdit={() => setEditing(true)} onDelete={() => deleteSharedItem(hid, item.id)} />
+    </div>
+  );
+}
+
+function AddSharedItemForm({ hid, onDone }: { hid: string; onDone: () => void }) {
+  const { addSharedItem } = useData();
+  const [draft, setDraft] = useState<{ title: string; description: string; category: SharedItemCategory; photos: string[] }>({
+    title: "", description: "", category: "Yard", photos: [],
+  });
+  const save = () => {
+    if (!draft.title.trim()) return;
+    addSharedItem(hid, draft);
+    onDone();
+  };
+  return (
+    <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Title" value={draft.title} onChange={(v) => setDraft((d) => ({ ...d, title: v }))} placeholder="Item name" />
+        <SelectField label="Category" value={draft.category} options={SHARED_ITEM_CATEGORIES} onChange={(v: SharedItemCategory) => setDraft((d) => ({ ...d, category: v }))} />
+      </div>
+      <TextField label="Description" value={draft.description} onChange={(v) => setDraft((d) => ({ ...d, description: v }))} multiline placeholder="Describe the item..." />
+      <div>
+        <label className="block text-xs font-medium text-foreground mb-1">Photos</label>
+        <PhotoUpload photos={draft.photos} onChange={(photos) => setDraft((d) => ({ ...d, photos }))} />
+      </div>
+      <div className="flex gap-2">
+        <Button size="sm" className="h-7 gap-1" onClick={save} disabled={!draft.title.trim()}><Check className="w-3.5 h-3.5" />Add</Button>
+        <Button size="sm" variant="outline" className="h-7 gap-1" onClick={onDone}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Recommendations ──────────────────────────────────────────────────────────
+
+function RecommendationRow({ rec, hid }: { rec: Recommendation; hid: string }) {
+  const { updateRecommendation, deleteRecommendation } = useData();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(rec);
+  const save = () => { updateRecommendation(hid, rec.id, { name: draft.name, description: draft.description, category: draft.category }); setEditing(false); };
+  const cancel = () => { setDraft(rec); setEditing(false); };
+
+  if (editing) {
+    return (
+      <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
+          <SelectField label="Category" value={draft.category} options={RECOMMENDATION_CATEGORIES} onChange={(v) => setDraft((d) => ({ ...d, category: v }))} />
+        </div>
+        <TextField label="Description" value={draft.description} onChange={(v) => setDraft((d) => ({ ...d, description: v }))} multiline />
+        <div className="flex gap-2">
+          <Button size="sm" className="h-7 gap-1" onClick={save}><Check className="w-3.5 h-3.5" />Save</Button>
+          <Button size="sm" variant="outline" className="h-7 gap-1" onClick={cancel}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-4 flex items-start justify-between gap-3">
+      <div>
+        <p className="font-medium text-foreground">{rec.name}</p>
+        <p className="text-xs text-muted-foreground">{rec.category}</p>
+        <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{rec.description}</p>
+      </div>
+      <RowActions onEdit={() => setEditing(true)} onDelete={() => deleteRecommendation(hid, rec.id)} />
+    </div>
+  );
+}
+
+function AddRecommendationForm({ hid, onDone }: { hid: string; onDone: () => void }) {
+  const { addRecommendation } = useData();
+  const [draft, setDraft] = useState<{ name: string; description: string; category: RecommendationCategory }>({ name: "", description: "", category: "Contractors" });
+  const save = () => { if (!draft.name.trim()) return; addRecommendation(hid, draft); onDone(); };
+  return (
+    <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} placeholder="Business name" />
+        <SelectField label="Category" value={draft.category} options={RECOMMENDATION_CATEGORIES} onChange={(v: RecommendationCategory) => setDraft((d) => ({ ...d, category: v }))} />
+      </div>
+      <TextField label="Description" value={draft.description} onChange={(v) => setDraft((d) => ({ ...d, description: v }))} multiline placeholder="Why do you recommend them?" />
+      <div className="flex gap-2">
+        <Button size="sm" className="h-7 gap-1" onClick={save} disabled={!draft.name.trim()}><Check className="w-3.5 h-3.5" />Add</Button>
+        <Button size="sm" variant="outline" className="h-7 gap-1" onClick={onDone}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Recipes ─────────────────────────────────────────────────────────────────
+
+function RecipeRow({ recipe, hid }: { recipe: Recipe; hid: string }) {
+  const { updateRecipe, deleteRecipe } = useData();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ ...recipe, ingredientsText: recipe.ingredients.join("\n") });
+  const save = () => {
+    updateRecipe(hid, recipe.id, {
+      title: draft.title,
+      category: draft.category,
+      ingredients: draft.ingredientsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      instructions: draft.instructions,
+      photo: draft.photo,
+    });
+    setEditing(false);
+  };
+  const cancel = () => { setDraft({ ...recipe, ingredientsText: recipe.ingredients.join("\n") }); setEditing(false); };
+
+  if (editing) {
+    return (
+      <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Title" value={draft.title} onChange={(v) => setDraft((d) => ({ ...d, title: v }))} />
+          <SelectField label="Category" value={draft.category} options={RECIPE_CATEGORIES} onChange={(v) => setDraft((d) => ({ ...d, category: v }))} />
+        </div>
+        <TextField label="Ingredients (one per line)" value={draft.ingredientsText} onChange={(v) => setDraft((d) => ({ ...d, ingredientsText: v }))} multiline />
+        <TextField label="Instructions" value={draft.instructions} onChange={(v) => setDraft((d) => ({ ...d, instructions: v }))} multiline />
+        <div>
+          <label className="block text-xs font-medium text-foreground mb-1">Photo</label>
+          <PhotoUpload photos={draft.photo ? [draft.photo] : []} onChange={(photos) => setDraft((d) => ({ ...d, photo: photos[0] }))} max={1} />
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" className="h-7 gap-1" onClick={save}><Check className="w-3.5 h-3.5" />Save</Button>
+          <Button size="sm" variant="outline" className="h-7 gap-1" onClick={cancel}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-4 flex items-start justify-between gap-3">
+      <div>
+        <p className="font-medium text-foreground">{recipe.title}</p>
+        <p className="text-xs text-muted-foreground">{recipe.category} · {recipe.ingredients.length} ingredients</p>
+      </div>
+      <RowActions onEdit={() => setEditing(true)} onDelete={() => deleteRecipe(hid, recipe.id)} />
+    </div>
+  );
+}
+
+function AddRecipeForm({ hid, onDone }: { hid: string; onDone: () => void }) {
+  const { addRecipe } = useData();
+  const [draft, setDraft] = useState<{ title: string; category: RecipeCategory; ingredientsText: string; instructions: string; photo?: string }>({
+    title: "", category: "Mains", ingredientsText: "", instructions: "",
+  });
+  const save = () => {
+    if (!draft.title.trim()) return;
+    addRecipe(hid, {
+      title: draft.title,
+      category: draft.category,
+      ingredients: draft.ingredientsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      instructions: draft.instructions,
+      photo: draft.photo,
+    });
+    onDone();
+  };
+  return (
+    <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Title" value={draft.title} onChange={(v) => setDraft((d) => ({ ...d, title: v }))} placeholder="Recipe name" />
+        <SelectField label="Category" value={draft.category} options={RECIPE_CATEGORIES} onChange={(v: RecipeCategory) => setDraft((d) => ({ ...d, category: v }))} />
+      </div>
+      <TextField label="Ingredients (one per line)" value={draft.ingredientsText} onChange={(v) => setDraft((d) => ({ ...d, ingredientsText: v }))} multiline placeholder={"2 cups flour\n1 tsp salt\n..."} />
+      <TextField label="Instructions" value={draft.instructions} onChange={(v) => setDraft((d) => ({ ...d, instructions: v }))} multiline placeholder="Step by step instructions..." />
+      <div>
+        <label className="block text-xs font-medium text-foreground mb-1">Photo</label>
+        <PhotoUpload photos={draft.photo ? [draft.photo] : []} onChange={(photos) => setDraft((d) => ({ ...d, photo: photos[0] }))} max={1} />
+      </div>
+      <div className="flex gap-2">
+        <Button size="sm" className="h-7 gap-1" onClick={save} disabled={!draft.title.trim()}><Check className="w-3.5 h-3.5" />Add</Button>
+        <Button size="sm" variant="outline" className="h-7 gap-1" onClick={onDone}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main View ────────────────────────────────────────────────────────────────
+
+export function MyHouseholdView() {
+  const { user } = useAuth();
+  const { getHousehold, updateHousehold, currentHouseholdId } = useData();
+  const hid = user?.householdId ?? currentHouseholdId;
+  const household = getHousehold(hid);
+
+  const [editingBasic, setEditingBasic] = useState(false);
+  const [basic, setBasic] = useState({ address: household?.address ?? "", phone: household?.phone ?? "", notes: household?.notes ?? "" });
+
+  const [addingPerson, setAddingPerson] = useState(false);
+  const [addingItem, setAddingItem] = useState(false);
+  const [addingRec, setAddingRec] = useState(false);
+  const [addingRecipe, setAddingRecipe] = useState(false);
+
+  if (!household) return <div className="p-6 text-muted-foreground">Household not found.</div>;
+
+  const saveBasic = () => {
+    updateHousehold(hid, basic);
+    setEditingBasic(false);
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground">My Household</h1>
+        <p className="text-muted-foreground mt-1">Manage your household profile</p>
+      </div>
+
+      {/* Basic Info */}
+      <section className="bg-card border border-border rounded-2xl p-5 mb-5 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold text-foreground">Household Info</h2>
+          {!editingBasic && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setBasic({ address: household.address, phone: household.phone, notes: household.notes }); setEditingBasic(true); }}>
+              <Pencil className="w-3.5 h-3.5" />Edit
+            </Button>
+          )}
+        </div>
+        {editingBasic ? (
+          <div className="flex flex-col gap-3">
+            <TextField label="Address" value={basic.address} onChange={(v) => setBasic((b) => ({ ...b, address: v }))} />
+            <TextField label="Home Phone" value={basic.phone} onChange={(v) => setBasic((b) => ({ ...b, phone: v }))} />
+            <TextField label="Notes (kids, pets, etc.)" value={basic.notes} onChange={(v) => setBasic((b) => ({ ...b, notes: v }))} multiline />
+            <div className="flex gap-2">
+              <Button size="sm" className="h-7 gap-1" onClick={saveBasic}><Check className="w-3.5 h-3.5" />Save</Button>
+              <Button size="sm" variant="outline" className="h-7 gap-1" onClick={() => setEditingBasic(false)}><XIcon className="w-3.5 h-3.5" />Cancel</Button>
+            </div>
+          </div>
+        ) : (
+          <dl className="text-sm space-y-1">
+            <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Address</dt><dd className="text-foreground">{household.address}</dd></div>
+            <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Phone</dt><dd className="text-foreground">{household.phone || "—"}</dd></div>
+            {household.notes && <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Notes</dt><dd className="text-foreground">{household.notes}</dd></div>}
+          </dl>
+        )}
+      </section>
+
+      {/* People */}
+      <section className="mb-5">
+        <SectionHeader title="Residents" onAdd={() => setAddingPerson(true)} addLabel="Add Person" />
+        <div className="flex flex-col gap-2">
+          {household.people.map((p) => <PersonRow key={p.id} person={p} hid={hid} />)}
+          {addingPerson && <AddPersonForm hid={hid} onDone={() => setAddingPerson(false)} />}
+        </div>
+      </section>
+
+      {/* Shared Items */}
+      <section className="mb-5">
+        <SectionHeader title="Shared Items" onAdd={() => setAddingItem(true)} addLabel="Add Item" />
+        <div className="flex flex-col gap-2">
+          {household.sharedItems.map((i) => <SharedItemRow key={i.id} item={i} hid={hid} />)}
+          {addingItem && <AddSharedItemForm hid={hid} onDone={() => setAddingItem(false)} />}
+        </div>
+      </section>
+
+      {/* Recommendations */}
+      <section className="mb-5">
+        <SectionHeader title="Recommendations" onAdd={() => setAddingRec(true)} addLabel="Add Recommendation" />
+        <div className="flex flex-col gap-2">
+          {household.recommendations.map((r) => <RecommendationRow key={r.id} rec={r} hid={hid} />)}
+          {addingRec && <AddRecommendationForm hid={hid} onDone={() => setAddingRec(false)} />}
+        </div>
+      </section>
+
+      {/* Recipes */}
+      <section className="mb-5">
+        <SectionHeader title="Recipes" onAdd={() => setAddingRecipe(true)} addLabel="Add Recipe" />
+        <div className="flex flex-col gap-2">
+          {household.recipes.map((r) => <RecipeRow key={r.id} recipe={r} hid={hid} />)}
+          {addingRecipe && <AddRecipeForm hid={hid} onDone={() => setAddingRecipe(false)} />}
+        </div>
+      </section>
+    </div>
+  );
+}
