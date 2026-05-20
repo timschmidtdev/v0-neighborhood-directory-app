@@ -11,7 +11,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Maple Grove — Neighborhood Directory',
+  title: 'Rustic Lodge — Neighborhood Directory',
   description: 'A private directory for our neighborhood — households, shared items, recommendations, and recipes.',
 }
 

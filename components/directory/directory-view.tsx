@@ -26,7 +26,7 @@ export function DirectoryView() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Neighborhood Directory</h1>
         <p className="text-muted-foreground mt-1">
-          {households.length} households in Maple Grove
+          {households.length} households in Rustic Lodge
         </p>
       </div>
 
