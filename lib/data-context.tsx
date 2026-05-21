@@ -1,12 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useCallback, useRef } from "react";
 import type { Household, SharedItem, Recommendation, Recipe, Person } from "./types";
-import { MOCK_HOUSEHOLDS, CURRENT_USER_HOUSEHOLD_ID } from "./mock-data";
+import { CURRENT_USER_HOUSEHOLD_ID } from "./mock-data";
+import { useAuth } from "./auth-context";
+import { type Repository, MockRepository } from "./repository";
 
 interface DataContextValue {
   households: Household[];
   currentHouseholdId: string;
+  canEdit: (householdId: string) => boolean;
   getHousehold: (id: string) => Household | undefined;
   updateHousehold: (id: string, updates: Partial<Pick<Household, "address" | "phone" | "notes">>) => void;
   // People
@@ -29,61 +32,143 @@ interface DataContextValue {
 
 const DataContext = createContext<DataContextValue | null>(null);
 
-let nextId = 1000;
-const uid = () => String(nextId++);
-
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const [households, setHouseholds] = useState<Household[]>(MOCK_HOUSEHOLDS);
+  const { user } = useAuth();
+  const repo = useRef<Repository>(new MockRepository());
+  const [households, setHouseholds] = useState<Household[]>(() =>
+    repo.current.listHouseholds(),
+  );
 
-  const mutate = (fn: (draft: Household[]) => Household[]) =>
-    setHouseholds((prev) => fn([...prev]));
+  const currentHouseholdId = user?.householdId ?? CURRENT_USER_HOUSEHOLD_ID;
+  const canEdit = useCallback(
+    (hid: string) => hid === currentHouseholdId,
+    [currentHouseholdId],
+  );
 
   const getHousehold = (id: string) => households.find((h) => h.id === id);
 
-  const updateHousehold = (id: string, updates: Partial<Pick<Household, "address" | "phone" | "notes">>) =>
-    mutate((hs) => hs.map((h) => (h.id === id ? { ...h, ...updates } : h)));
+  // ── Household ──────────────────────────────────────────────────────────────
 
-  // People
-  const addPerson = (hid: string, p: Omit<Person, "id">) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, people: [...h.people, { ...p, id: uid() }] } : h));
-  const updatePerson = (hid: string, pid: string, updates: Partial<Omit<Person, "id">>) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, people: h.people.map((p) => p.id === pid ? { ...p, ...updates } : p) } : h));
-  const deletePerson = (hid: string, pid: string) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, people: h.people.filter((p) => p.id !== pid) } : h));
+  const updateHousehold = (
+    id: string,
+    updates: Partial<Pick<Household, "address" | "phone" | "notes">>,
+  ) => {
+    if (!canEdit(id)) return;
+    setHouseholds(repo.current.patchHousehold(id, updates));
+  };
 
-  // Shared Items
-  const addSharedItem = (hid: string, item: Omit<SharedItem, "id" | "householdId">) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, sharedItems: [...h.sharedItems, { ...item, id: uid(), householdId: hid }] } : h));
-  const updateSharedItem = (hid: string, iid: string, updates: Partial<Omit<SharedItem, "id" | "householdId">>) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, sharedItems: h.sharedItems.map((i) => i.id === iid ? { ...i, ...updates } : i) } : h));
-  const deleteSharedItem = (hid: string, iid: string) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, sharedItems: h.sharedItems.filter((i) => i.id !== iid) } : h));
+  // ── People ─────────────────────────────────────────────────────────────────
 
-  // Recommendations
-  const addRecommendation = (hid: string, rec: Omit<Recommendation, "id" | "householdId">) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, recommendations: [...h.recommendations, { ...rec, id: uid(), householdId: hid }] } : h));
-  const updateRecommendation = (hid: string, rid: string, updates: Partial<Omit<Recommendation, "id" | "householdId">>) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, recommendations: h.recommendations.map((r) => r.id === rid ? { ...r, ...updates } : r) } : h));
-  const deleteRecommendation = (hid: string, rid: string) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, recommendations: h.recommendations.filter((r) => r.id !== rid) } : h));
+  const addPerson = (hid: string, data: Omit<Person, "id">) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.createPerson(hid, data));
+  };
 
-  // Recipes
-  const addRecipe = (hid: string, recipe: Omit<Recipe, "id" | "householdId">) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, recipes: [...h.recipes, { ...recipe, id: uid(), householdId: hid }] } : h));
-  const updateRecipe = (hid: string, rid: string, updates: Partial<Omit<Recipe, "id" | "householdId">>) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, recipes: h.recipes.map((r) => r.id === rid ? { ...r, ...updates } : r) } : h));
-  const deleteRecipe = (hid: string, rid: string) =>
-    mutate((hs) => hs.map((h) => h.id === hid ? { ...h, recipes: h.recipes.filter((r) => r.id !== rid) } : h));
+  const updatePerson = (
+    hid: string,
+    personId: string,
+    data: Partial<Omit<Person, "id">>,
+  ) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.patchPerson(hid, personId, data));
+  };
+
+  const deletePerson = (hid: string, personId: string) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.removePerson(hid, personId));
+  };
+
+  // ── Shared Items ───────────────────────────────────────────────────────────
+
+  const addSharedItem = (
+    hid: string,
+    data: Omit<SharedItem, "id" | "householdId">,
+  ) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.createSharedItem(hid, data));
+  };
+
+  const updateSharedItem = (
+    hid: string,
+    itemId: string,
+    data: Partial<Omit<SharedItem, "id" | "householdId">>,
+  ) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.patchSharedItem(hid, itemId, data));
+  };
+
+  const deleteSharedItem = (hid: string, itemId: string) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.removeSharedItem(hid, itemId));
+  };
+
+  // ── Recommendations ────────────────────────────────────────────────────────
+
+  const addRecommendation = (
+    hid: string,
+    data: Omit<Recommendation, "id" | "householdId">,
+  ) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.createRecommendation(hid, data));
+  };
+
+  const updateRecommendation = (
+    hid: string,
+    recId: string,
+    data: Partial<Omit<Recommendation, "id" | "householdId">>,
+  ) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.patchRecommendation(hid, recId, data));
+  };
+
+  const deleteRecommendation = (hid: string, recId: string) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.removeRecommendation(hid, recId));
+  };
+
+  // ── Recipes ────────────────────────────────────────────────────────────────
+
+  const addRecipe = (hid: string, data: Omit<Recipe, "id" | "householdId">) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.createRecipe(hid, data));
+  };
+
+  const updateRecipe = (
+    hid: string,
+    recipeId: string,
+    data: Partial<Omit<Recipe, "id" | "householdId">>,
+  ) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.patchRecipe(hid, recipeId, data));
+  };
+
+  const deleteRecipe = (hid: string, recipeId: string) => {
+    if (!canEdit(hid)) return;
+    setHouseholds(repo.current.removeRecipe(hid, recipeId));
+  };
 
   return (
-    <DataContext.Provider value={{
-      households, currentHouseholdId: CURRENT_USER_HOUSEHOLD_ID, getHousehold,
-      updateHousehold,
-      addPerson, updatePerson, deletePerson,
-      addSharedItem, updateSharedItem, deleteSharedItem,
-      addRecommendation, updateRecommendation, deleteRecommendation,
-      addRecipe, updateRecipe, deleteRecipe,
-    }}>
+    <DataContext.Provider
+      value={{
+        households,
+        currentHouseholdId,
+        canEdit,
+        getHousehold,
+        updateHousehold,
+        addPerson,
+        updatePerson,
+        deletePerson,
+        addSharedItem,
+        updateSharedItem,
+        deleteSharedItem,
+        addRecommendation,
+        updateRecommendation,
+        deleteRecommendation,
+        addRecipe,
+        updateRecipe,
+        deleteRecipe,
+      }}
+    >
       {children}
     </DataContext.Provider>
   );

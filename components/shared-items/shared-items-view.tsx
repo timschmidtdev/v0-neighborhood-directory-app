@@ -5,7 +5,8 @@ import { useData } from "@/lib/data-context";
 import { SHARED_ITEM_CATEGORIES, type SharedItemCategory } from "@/lib/types";
 import type { SharedItem, Household } from "@/lib/types";
 import { CategoryFilter } from "@/components/shared/category-filter";
-import { Package, Home } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Package, Home, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -66,16 +67,40 @@ function ItemCard({ item, household }: { item: SharedItem; household: Household 
 export function SharedItemsView() {
   const { households } = useData();
   const [category, setCategory] = useState<SharedItemCategory | null>(null);
+  const [query, setQuery] = useState("");
 
   const allItems = households.flatMap((h) =>
     h.sharedItems.map((item) => ({ item, household: h }))
-  ).filter(({ item }) => !category || item.category === category);
+  ).filter(({ item, household }) => {
+    if (category && item.category !== category) return false;
+    if (query) {
+      const q = query.toLowerCase();
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        household.address.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const hasFilters = !!category || !!query;
 
   return (
     <div className="max-w-5xl mx-auto p-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Shared Items</h1>
         <p className="text-muted-foreground mt-1">Things neighbors are lending or giving away</p>
+      </div>
+
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          placeholder="Search by title, description, or address..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-10 h-11"
+        />
       </div>
 
       <div className="mb-6">
@@ -89,7 +114,8 @@ export function SharedItemsView() {
       {allItems.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Package className="w-8 h-8 mx-auto mb-3 opacity-40" />
-          <p className="font-medium">No items in this category</p>
+          <p className="font-medium">{hasFilters ? "No items match your search" : "No shared items yet"}</p>
+          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or category</p>}
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
