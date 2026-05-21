@@ -13,30 +13,64 @@ import { Input } from "@/components/ui/input";
 import { PhotoUpload } from "@/components/shared/photo-upload";
 import { Pencil, Trash2, Plus, Check, X as XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function SectionHeader({ title, onAdd, addLabel }: { title: string; onAdd: () => void; addLabel: string }) {
+function SectionHeader({ title, onAdd, addLabel, editable }: { title: string; onAdd: () => void; addLabel: string; editable: boolean }) {
   return (
     <div className="flex items-center justify-between mb-3">
       <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{title}</h2>
-      <Button variant="outline" size="sm" onClick={onAdd} className="h-7 text-xs gap-1">
-        <Plus className="w-3.5 h-3.5" />
-        {addLabel}
-      </Button>
+      {editable && (
+        <Button variant="outline" size="sm" onClick={onAdd} className="h-7 text-xs gap-1">
+          <Plus className="w-3.5 h-3.5" />
+          {addLabel}
+        </Button>
+      )}
     </div>
   );
 }
 
-function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+function RowActions({ onEdit, onDelete, editable, itemLabel }: { onEdit: () => void; onDelete: () => void; editable: boolean; itemLabel: string }) {
+  if (!editable) return null;
   return (
     <div className="flex items-center gap-1 shrink-0">
       <Button variant="ghost" size="icon" className="w-7 h-7" onClick={onEdit} aria-label="Edit">
         <Pencil className="w-3.5 h-3.5" />
       </Button>
-      <Button variant="ghost" size="icon" className="w-7 h-7 text-destructive hover:text-destructive" onClick={onDelete} aria-label="Delete">
-        <Trash2 className="w-3.5 h-3.5" />
-      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button variant="ghost" size="icon" className="w-7 h-7 text-destructive hover:text-destructive" aria-label="Delete">
+            <Trash2 className="w-3.5 h-3.5" />
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {itemLabel}?</AlertDialogTitle>
+            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={onDelete}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -77,12 +111,16 @@ function TextField({ label, value, onChange, placeholder, multiline }: { label: 
 
 // ─── People ──────────────────────────────────────────────────────────────────
 
-function PersonRow({ person, hid }: { person: Person; hid: string }) {
+function PersonRow({ person, hid, editable }: { person: Person; hid: string; editable: boolean }) {
   const { updatePerson, deletePerson } = useData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(person);
 
-  const save = () => { updatePerson(hid, person.id, { name: draft.name, email: draft.email, cell: draft.cell }); setEditing(false); };
+  const save = () => {
+    updatePerson(hid, person.id, { name: draft.name, email: draft.email, cell: draft.cell });
+    setEditing(false);
+    toast({ title: "Person updated" });
+  };
   const cancel = () => { setDraft(person); setEditing(false); };
 
   if (editing) {
@@ -107,7 +145,12 @@ function PersonRow({ person, hid }: { person: Person; hid: string }) {
         <p className="font-medium text-foreground">{person.name}</p>
         <p className="text-xs text-muted-foreground">{person.email} · {person.cell}</p>
       </div>
-      <RowActions onEdit={() => setEditing(true)} onDelete={() => deletePerson(hid, person.id)} />
+      <RowActions
+        onEdit={() => setEditing(true)}
+        onDelete={() => { deletePerson(hid, person.id); toast({ title: "Person removed" }); }}
+        editable={editable}
+        itemLabel="person"
+      />
     </div>
   );
 }
@@ -119,6 +162,7 @@ function AddPersonForm({ hid, onDone }: { hid: string; onDone: () => void }) {
     if (!draft.name.trim()) return;
     addPerson(hid, draft);
     onDone();
+    toast({ title: "Person added" });
   };
   return (
     <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
@@ -137,11 +181,15 @@ function AddPersonForm({ hid, onDone }: { hid: string; onDone: () => void }) {
 
 // ─── Shared Items ─────────────────────────────────────────────────────────────
 
-function SharedItemRow({ item, hid }: { item: SharedItem; hid: string }) {
+function SharedItemRow({ item, hid, editable }: { item: SharedItem; hid: string; editable: boolean }) {
   const { updateSharedItem, deleteSharedItem } = useData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item);
-  const save = () => { updateSharedItem(hid, item.id, { title: draft.title, description: draft.description, category: draft.category, photos: draft.photos }); setEditing(false); };
+  const save = () => {
+    updateSharedItem(hid, item.id, { title: draft.title, description: draft.description, category: draft.category, photos: draft.photos });
+    setEditing(false);
+    toast({ title: "Item updated" });
+  };
   const cancel = () => { setDraft(item); setEditing(false); };
 
   if (editing) {
@@ -171,7 +219,12 @@ function SharedItemRow({ item, hid }: { item: SharedItem; hid: string }) {
         <p className="text-xs text-muted-foreground">{item.category} · {item.photos.length} photo(s)</p>
         <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{item.description}</p>
       </div>
-      <RowActions onEdit={() => setEditing(true)} onDelete={() => deleteSharedItem(hid, item.id)} />
+      <RowActions
+        onEdit={() => setEditing(true)}
+        onDelete={() => { deleteSharedItem(hid, item.id); toast({ title: "Item removed" }); }}
+        editable={editable}
+        itemLabel="item"
+      />
     </div>
   );
 }
@@ -185,6 +238,7 @@ function AddSharedItemForm({ hid, onDone }: { hid: string; onDone: () => void })
     if (!draft.title.trim()) return;
     addSharedItem(hid, draft);
     onDone();
+    toast({ title: "Item added" });
   };
   return (
     <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
@@ -207,11 +261,15 @@ function AddSharedItemForm({ hid, onDone }: { hid: string; onDone: () => void })
 
 // ─── Recommendations ──────────────────────────────────────────────────────────
 
-function RecommendationRow({ rec, hid }: { rec: Recommendation; hid: string }) {
+function RecommendationRow({ rec, hid, editable }: { rec: Recommendation; hid: string; editable: boolean }) {
   const { updateRecommendation, deleteRecommendation } = useData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(rec);
-  const save = () => { updateRecommendation(hid, rec.id, { name: draft.name, description: draft.description, category: draft.category }); setEditing(false); };
+  const save = () => {
+    updateRecommendation(hid, rec.id, { name: draft.name, description: draft.description, category: draft.category });
+    setEditing(false);
+    toast({ title: "Recommendation updated" });
+  };
   const cancel = () => { setDraft(rec); setEditing(false); };
 
   if (editing) {
@@ -237,7 +295,12 @@ function RecommendationRow({ rec, hid }: { rec: Recommendation; hid: string }) {
         <p className="text-xs text-muted-foreground">{rec.category}</p>
         <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{rec.description}</p>
       </div>
-      <RowActions onEdit={() => setEditing(true)} onDelete={() => deleteRecommendation(hid, rec.id)} />
+      <RowActions
+        onEdit={() => setEditing(true)}
+        onDelete={() => { deleteRecommendation(hid, rec.id); toast({ title: "Recommendation removed" }); }}
+        editable={editable}
+        itemLabel="recommendation"
+      />
     </div>
   );
 }
@@ -245,7 +308,7 @@ function RecommendationRow({ rec, hid }: { rec: Recommendation; hid: string }) {
 function AddRecommendationForm({ hid, onDone }: { hid: string; onDone: () => void }) {
   const { addRecommendation } = useData();
   const [draft, setDraft] = useState<{ name: string; description: string; category: RecommendationCategory }>({ name: "", description: "", category: "Contractors" });
-  const save = () => { if (!draft.name.trim()) return; addRecommendation(hid, draft); onDone(); };
+  const save = () => { if (!draft.name.trim()) return; addRecommendation(hid, draft); onDone(); toast({ title: "Recommendation added" }); };
   return (
     <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
@@ -263,7 +326,7 @@ function AddRecommendationForm({ hid, onDone }: { hid: string; onDone: () => voi
 
 // ─── Recipes ─────────────────────────────────────────────────────────────────
 
-function RecipeRow({ recipe, hid }: { recipe: Recipe; hid: string }) {
+function RecipeRow({ recipe, hid, editable }: { recipe: Recipe; hid: string; editable: boolean }) {
   const { updateRecipe, deleteRecipe } = useData();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ ...recipe, ingredientsText: recipe.ingredients.join("\n") });
@@ -276,6 +339,7 @@ function RecipeRow({ recipe, hid }: { recipe: Recipe; hid: string }) {
       photo: draft.photo,
     });
     setEditing(false);
+    toast({ title: "Recipe updated" });
   };
   const cancel = () => { setDraft({ ...recipe, ingredientsText: recipe.ingredients.join("\n") }); setEditing(false); };
 
@@ -306,7 +370,12 @@ function RecipeRow({ recipe, hid }: { recipe: Recipe; hid: string }) {
         <p className="font-medium text-foreground">{recipe.title}</p>
         <p className="text-xs text-muted-foreground">{recipe.category} · {recipe.ingredients.length} ingredients</p>
       </div>
-      <RowActions onEdit={() => setEditing(true)} onDelete={() => deleteRecipe(hid, recipe.id)} />
+      <RowActions
+        onEdit={() => setEditing(true)}
+        onDelete={() => { deleteRecipe(hid, recipe.id); toast({ title: "Recipe removed" }); }}
+        editable={editable}
+        itemLabel="recipe"
+      />
     </div>
   );
 }
@@ -326,6 +395,7 @@ function AddRecipeForm({ hid, onDone }: { hid: string; onDone: () => void }) {
       photo: draft.photo,
     });
     onDone();
+    toast({ title: "Recipe added" });
   };
   return (
     <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
@@ -351,9 +421,10 @@ function AddRecipeForm({ hid, onDone }: { hid: string; onDone: () => void }) {
 
 export function MyHouseholdView() {
   const { user } = useAuth();
-  const { getHousehold, updateHousehold, currentHouseholdId } = useData();
+  const { getHousehold, updateHousehold, currentHouseholdId, canEdit } = useData();
   const hid = user?.householdId ?? currentHouseholdId;
   const household = getHousehold(hid);
+  const editable = canEdit(hid);
 
   const [editingBasic, setEditingBasic] = useState(false);
   const [basic, setBasic] = useState({ address: household?.address ?? "", phone: household?.phone ?? "", notes: household?.notes ?? "" });
@@ -368,6 +439,7 @@ export function MyHouseholdView() {
   const saveBasic = () => {
     updateHousehold(hid, basic);
     setEditingBasic(false);
+    toast({ title: "Household info saved" });
   };
 
   return (
@@ -381,7 +453,7 @@ export function MyHouseholdView() {
       <section className="bg-card border border-border rounded-2xl p-5 mb-5 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-foreground">Household Info</h2>
-          {!editingBasic && (
+          {editable && !editingBasic && (
             <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setBasic({ address: household.address, phone: household.phone, notes: household.notes }); setEditingBasic(true); }}>
               <Pencil className="w-3.5 h-3.5" />Edit
             </Button>
@@ -408,37 +480,37 @@ export function MyHouseholdView() {
 
       {/* People */}
       <section className="mb-5">
-        <SectionHeader title="Residents" onAdd={() => setAddingPerson(true)} addLabel="Add Person" />
+        <SectionHeader title="Residents" onAdd={() => setAddingPerson(true)} addLabel="Add Person" editable={editable} />
         <div className="flex flex-col gap-2">
-          {household.people.map((p) => <PersonRow key={p.id} person={p} hid={hid} />)}
-          {addingPerson && <AddPersonForm hid={hid} onDone={() => setAddingPerson(false)} />}
+          {household.people.map((p) => <PersonRow key={p.id} person={p} hid={hid} editable={editable} />)}
+          {editable && addingPerson && <AddPersonForm hid={hid} onDone={() => setAddingPerson(false)} />}
         </div>
       </section>
 
       {/* Shared Items */}
       <section className="mb-5">
-        <SectionHeader title="Shared Items" onAdd={() => setAddingItem(true)} addLabel="Add Item" />
+        <SectionHeader title="Shared Items" onAdd={() => setAddingItem(true)} addLabel="Add Item" editable={editable} />
         <div className="flex flex-col gap-2">
-          {household.sharedItems.map((i) => <SharedItemRow key={i.id} item={i} hid={hid} />)}
-          {addingItem && <AddSharedItemForm hid={hid} onDone={() => setAddingItem(false)} />}
+          {household.sharedItems.map((i) => <SharedItemRow key={i.id} item={i} hid={hid} editable={editable} />)}
+          {editable && addingItem && <AddSharedItemForm hid={hid} onDone={() => setAddingItem(false)} />}
         </div>
       </section>
 
       {/* Recommendations */}
       <section className="mb-5">
-        <SectionHeader title="Recommendations" onAdd={() => setAddingRec(true)} addLabel="Add Recommendation" />
+        <SectionHeader title="Recommendations" onAdd={() => setAddingRec(true)} addLabel="Add Recommendation" editable={editable} />
         <div className="flex flex-col gap-2">
-          {household.recommendations.map((r) => <RecommendationRow key={r.id} rec={r} hid={hid} />)}
-          {addingRec && <AddRecommendationForm hid={hid} onDone={() => setAddingRec(false)} />}
+          {household.recommendations.map((r) => <RecommendationRow key={r.id} rec={r} hid={hid} editable={editable} />)}
+          {editable && addingRec && <AddRecommendationForm hid={hid} onDone={() => setAddingRec(false)} />}
         </div>
       </section>
 
       {/* Recipes */}
       <section className="mb-5">
-        <SectionHeader title="Recipes" onAdd={() => setAddingRecipe(true)} addLabel="Add Recipe" />
+        <SectionHeader title="Recipes" onAdd={() => setAddingRecipe(true)} addLabel="Add Recipe" editable={editable} />
         <div className="flex flex-col gap-2">
-          {household.recipes.map((r) => <RecipeRow key={r.id} recipe={r} hid={hid} />)}
-          {addingRecipe && <AddRecipeForm hid={hid} onDone={() => setAddingRecipe(false)} />}
+          {household.recipes.map((r) => <RecipeRow key={r.id} recipe={r} hid={hid} editable={editable} />)}
+          {editable && addingRecipe && <AddRecipeForm hid={hid} onDone={() => setAddingRecipe(false)} />}
         </div>
       </section>
     </div>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ShieldCheck, Check, X, Clock, UserCheck, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PendingSignup } from "@/lib/types";
+import { toast } from "@/hooks/use-toast";
 
 const STATUS_STYLES: Record<PendingSignup["status"], string> = {
   pending: "bg-amber-100 text-amber-700",
@@ -85,7 +86,7 @@ export function AdminView() {
                   <Button
                     size="sm"
                     className="h-8 gap-1 bg-green-600 hover:bg-green-700 text-white"
-                    onClick={() => approveSignup(signup.id)}
+                    onClick={() => { approveSignup(signup.id); toast({ title: "Signup approved", description: signup.name }); }}
                   >
                     <Check className="w-3.5 h-3.5" />
                     Approve
@@ -94,7 +95,7 @@ export function AdminView() {
                     size="sm"
                     variant="outline"
                     className="h-8 gap-1 text-red-600 border-red-200 hover:bg-red-50"
-                    onClick={() => rejectSignup(signup.id)}
+                    onClick={() => { rejectSignup(signup.id); toast({ title: "Signup rejected", description: signup.name }); }}
                   >
                     <X className="w-3.5 h-3.5" />
                     Reject

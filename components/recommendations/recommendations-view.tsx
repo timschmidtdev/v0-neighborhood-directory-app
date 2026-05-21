@@ -5,7 +5,8 @@ import { useData } from "@/lib/data-context";
 import { RECOMMENDATION_CATEGORIES, type RecommendationCategory } from "@/lib/types";
 import type { Recommendation, Household } from "@/lib/types";
 import { CategoryFilter } from "@/components/shared/category-filter";
-import { Star, Home, Wrench, UtensilsCrossed, Hammer } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Star, Home, Wrench, UtensilsCrossed, Hammer, Search } from "lucide-react";
 import Link from "next/link";
 
 const CATEGORY_ICONS: Record<RecommendationCategory, React.ElementType> = {
@@ -46,16 +47,39 @@ function RecommendationCard({ rec, household }: { rec: Recommendation; household
 export function RecommendationsView() {
   const { households } = useData();
   const [category, setCategory] = useState<RecommendationCategory | null>(null);
+  const [query, setQuery] = useState("");
 
   const allRecs = households.flatMap((h) =>
     h.recommendations.map((rec) => ({ rec, household: h }))
-  ).filter(({ rec }) => !category || rec.category === category);
+  ).filter(({ rec }) => {
+    if (category && rec.category !== category) return false;
+    if (query) {
+      const q = query.toLowerCase();
+      return (
+        rec.name.toLowerCase().includes(q) ||
+        rec.description.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const hasFilters = !!category || !!query;
 
   return (
     <div className="max-w-3xl mx-auto p-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Recommendations</h1>
         <p className="text-muted-foreground mt-1">Trusted services and spots from your neighbors</p>
+      </div>
+
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          placeholder="Search by name or description..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-10 h-11"
+        />
       </div>
 
       <div className="mb-6">
@@ -69,7 +93,8 @@ export function RecommendationsView() {
       {allRecs.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Star className="w-8 h-8 mx-auto mb-3 opacity-40" />
-          <p className="font-medium">No recommendations in this category</p>
+          <p className="font-medium">{hasFilters ? "No recommendations match your search" : "No recommendations yet"}</p>
+          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or category</p>}
         </div>
       ) : (
         <div className="flex flex-col gap-4">
