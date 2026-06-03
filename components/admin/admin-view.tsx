@@ -1,26 +1,45 @@
 "use client";
 
+import { useState, useEffect, useTransition } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useData } from "@/lib/data-context";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Check, X, Clock, UserCheck, UserX } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  ShieldCheck, Copy, Check, Link as LinkIcon, Loader2, UserPlus,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { PendingSignup } from "@/lib/types";
 import { toast } from "@/hooks/use-toast";
+import {
+  createInvite,
+  listInvites,
+  promoteToAdmin,
+} from "@/app/actions/invite";
 
-const STATUS_STYLES: Record<PendingSignup["status"], string> = {
-  pending: "bg-amber-100 text-amber-700",
-  approved: "bg-green-100 text-green-700",
-  rejected: "bg-red-100 text-red-700",
-};
-
-const STATUS_ICONS: Record<PendingSignup["status"], React.ElementType> = {
-  pending: Clock,
-  approved: UserCheck,
-  rejected: UserX,
+type Invite = {
+  id: string;
+  token: string;
+  householdId: string | null;
+  usedAt: Date | null;
+  createdAt: Date;
+  createdBy: string;
 };
 
 export function AdminView() {
-  const { user, pendingSignups, approveSignup, rejectSignup } = useAuth();
+  const { user } = useAuth();
+  const { households } = useData();
+  const [invitesList, setInvitesList] = useState<Invite[]>([]);
+  const [selectedHousehold, setSelectedHousehold] = useState("");
+  const [generatedUrl, setGeneratedUrl] = useState("");
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [promoteEmail, setPromoteEmail] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const [isPromoting, startPromoteTransition] = useTransition();
+
+  useEffect(() => {
+    if (!user?.isAdmin) return;
+    listInvites().then((rows) => setInvitesList(rows as Invite[])).catch(() => {});
+  }, [user?.isAdmin]);
 
   if (!user?.isAdmin) {
     return (
@@ -31,27 +50,62 @@ export function AdminView() {
     );
   }
 
-  const pending = pendingSignups.filter((s) => s.status === "pending");
-  const resolved = pendingSignups.filter((s) => s.status !== "pending");
+  const handleGenerateInvite = () => {
+    startTransition(async () => {
+      try {
+        const { url } = await createInvite(selectedHousehold || undefined);
+        setGeneratedUrl(url);
+        const fresh = await listInvites();
+        setInvitesList(fresh as Invite[]);
+        toast({ title: "Invite created", description: "Copy the link and send it to your neighbor." });
+      } catch {
+        toast({ title: "Error", description: "Could not create invite.", variant: "destructive" });
+      }
+    });
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(generatedUrl).then(() => {
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2000);
+    });
+  };
+
+  const handlePromote = () => {
+    if (!promoteEmail.trim()) return;
+    startPromoteTransition(async () => {
+      try {
+        await promoteToAdmin(promoteEmail.trim());
+        toast({ title: "User promoted", description: `${promoteEmail} is now an admin.` });
+        setPromoteEmail("");
+      } catch {
+        toast({ title: "Error", description: "Could not promote user.", variant: "destructive" });
+      }
+    });
+  };
+
+  const usedCount = invitesList.filter((i) => i.usedAt).length;
+  const pendingCount = invitesList.filter((i) => !i.usedAt).length;
 
   return (
     <div className="max-w-3xl mx-auto p-6">
+      {/* Header */}
       <div className="mb-6 flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
           <ShieldCheck className="w-5 h-5 text-primary" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
-          <p className="text-muted-foreground text-sm">Manage neighborhood signups</p>
+          <p className="text-muted-foreground text-sm">Manage neighborhood invites</p>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Pending", value: pending.length, color: "text-amber-600" },
-          { label: "Approved", value: pendingSignups.filter((s) => s.status === "approved").length, color: "text-green-600" },
-          { label: "Rejected", value: pendingSignups.filter((s) => s.status === "rejected").length, color: "text-red-500" },
+          { label: "Total Invites", value: invitesList.length, color: "text-primary" },
+          { label: "Pending", value: pendingCount, color: "text-amber-600" },
+          { label: "Used", value: usedCount, color: "text-green-600" },
         ].map(({ label, value, color }) => (
           <div key={label} className="bg-card border border-border rounded-xl p-4 text-center">
             <p className={cn("text-2xl font-bold", color)}>{value}</p>
@@ -60,81 +114,134 @@ export function AdminView() {
         ))}
       </div>
 
-      {/* Pending */}
-      <section className="mb-6">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-          Pending Approvals ({pending.length})
+      {/* Generate Invite */}
+      <section className="bg-card border border-border rounded-xl p-6 mb-6">
+        <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+          <LinkIcon className="w-4 h-4" />
+          Generate Invite Link
         </h2>
-        {pending.length === 0 ? (
-          <div className="bg-card border border-border rounded-xl p-6 text-center text-muted-foreground">
-            <Check className="w-6 h-6 mx-auto mb-2 opacity-40" />
-            <p className="text-sm">All caught up — no pending signups</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {pending.map((signup) => (
-              <div key={signup.id} className="bg-card border border-border rounded-xl p-4 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
-                  {signup.name.charAt(0)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-foreground">{signup.name}</p>
-                  <p className="text-sm text-muted-foreground truncate">{signup.email}</p>
-                  <p className="text-xs text-muted-foreground">Requested {signup.requestedAt}</p>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <Button
-                    size="sm"
-                    className="h-8 gap-1 bg-green-600 hover:bg-green-700 text-white"
-                    onClick={() => { approveSignup(signup.id); toast({ title: "Signup approved", description: signup.name }); }}
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    Approve
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 gap-1 text-red-600 border-red-200 hover:bg-red-50"
-                    onClick={() => { rejectSignup(signup.id); toast({ title: "Signup rejected", description: signup.name }); }}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Reject
-                  </Button>
-                </div>
-              </div>
+
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <select
+            value={selectedHousehold}
+            onChange={(e) => setSelectedHousehold(e.target.value)}
+            className="flex-1 h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">No household pre-assigned</option>
+            {households.map((h) => (
+              <option key={h.id} value={h.id}>{h.address}</option>
             ))}
+          </select>
+          <Button
+            onClick={handleGenerateInvite}
+            disabled={isPending}
+            className="shrink-0"
+          >
+            {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+            Generate Link
+          </Button>
+        </div>
+
+        {generatedUrl && (
+          <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2">
+            <code className="flex-1 text-xs text-foreground break-all">{generatedUrl}</code>
+            <button
+              onClick={handleCopy}
+              className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Copy invite URL"
+            >
+              {copiedUrl ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+            </button>
           </div>
         )}
       </section>
 
-      {/* Resolved */}
-      {resolved.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-            Resolved ({resolved.length})
-          </h2>
-          <div className="flex flex-col gap-2">
-            {resolved.map((signup) => {
-              const StatusIcon = STATUS_ICONS[signup.status];
-              return (
-                <div key={signup.id} className="bg-card border border-border rounded-xl p-4 flex items-center gap-4 opacity-70">
-                  <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground font-bold text-sm shrink-0">
-                    {signup.name.charAt(0)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground">{signup.name}</p>
-                    <p className="text-xs text-muted-foreground">{signup.email}</p>
-                  </div>
-                  <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium", STATUS_STYLES[signup.status])}>
-                    <StatusIcon className="w-3 h-3" />
-                    {signup.status.charAt(0).toUpperCase() + signup.status.slice(1)}
-                  </span>
-                </div>
-              );
-            })}
+      {/* Invite History */}
+      <section className="mb-6">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+          Invite History ({invitesList.length})
+        </h2>
+        {invitesList.length === 0 ? (
+          <div className="bg-card border border-border rounded-xl p-6 text-center text-muted-foreground">
+            <LinkIcon className="w-6 h-6 mx-auto mb-2 opacity-40" />
+            <p className="text-sm">No invites yet — generate one above</p>
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="bg-card border border-border rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/40">
+                  <th className="text-left px-4 py-3 font-medium text-muted-foreground">Token</th>
+                  <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Household</th>
+                  <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Created</th>
+                  <th className="text-left px-4 py-3 font-medium text-muted-foreground">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invitesList.map((invite, i) => {
+                  const household = invite.householdId
+                    ? households.find((h) => h.id === invite.householdId)
+                    : null;
+                  return (
+                    <tr
+                      key={invite.id}
+                      className={cn("border-b border-border last:border-0", i % 2 === 1 && "bg-muted/20")}
+                    >
+                      <td className="px-4 py-3 font-mono text-xs text-foreground">
+                        {invite.token.slice(0, 8)}…
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">
+                        {household?.address ?? <span className="opacity-50">—</span>}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+                        {new Date(invite.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3">
+                        {invite.usedAt ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                            <Check className="w-3 h-3" /> Used
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                            Pending
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Promote to Admin */}
+      <section className="bg-card border border-border rounded-xl p-6">
+        <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+          <UserPlus className="w-4 h-4" />
+          Promote User to Admin
+        </h2>
+        <div className="flex gap-3">
+          <Input
+            placeholder="User ID"
+            value={promoteEmail}
+            onChange={(e) => setPromoteEmail(e.target.value)}
+            className="flex-1"
+          />
+          <Button
+            variant="outline"
+            onClick={handlePromote}
+            disabled={isPromoting || !promoteEmail.trim()}
+          >
+            {isPromoting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+            Promote
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">
+          Enter the user's Better Auth ID (visible in the database).
+        </p>
+      </section>
     </div>
   );
 }

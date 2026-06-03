@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
-import { ImagePlus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useRef, useState } from "react";
+import { ImagePlus, X, Loader2 } from "lucide-react";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
 
 interface PhotoUploadProps {
   photos: string[];
@@ -13,18 +14,44 @@ interface PhotoUploadProps {
 
 export function PhotoUpload({ photos, onChange, max = 5 }: PhotoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
 
-  const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     const remaining = max - photos.length;
-    const toAdd = files.slice(0, remaining).map((f) => URL.createObjectURL(f));
-    onChange([...photos, ...toAdd]);
-    if (inputRef.current) inputRef.current.value = "";
+    const toUpload = files.slice(0, remaining);
+    if (toUpload.length === 0) return;
+
+    setUploading(true);
+    try {
+      const urls = await Promise.all(
+        toUpload.map(async (file) => {
+          const fd = new FormData();
+          fd.append("file", file);
+          const res = await fetch("/api/upload", { method: "POST", body: fd });
+          if (!res.ok) {
+            const body = await res.json().catch(() => ({ error: res.statusText }));
+            throw new Error((body as { error?: string }).error ?? res.statusText);
+          }
+          const { url } = await res.json() as { url: string };
+          return url;
+        })
+      );
+      onChange([...photos, ...urls]);
+    } catch (err) {
+      toast({
+        title: "Upload failed",
+        description: err instanceof Error ? err.message : "Could not upload photo.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
   };
 
   const remove = (idx: number) => {
-    const next = photos.filter((_, i) => i !== idx);
-    onChange(next);
+    onChange(photos.filter((_, i) => i !== idx));
   };
 
   return (
@@ -46,12 +73,22 @@ export function PhotoUpload({ photos, onChange, max = 5 }: PhotoUploadProps) {
         {photos.length < max && (
           <button
             type="button"
-            onClick={() => inputRef.current?.click()}
-            className="w-20 h-20 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+            onClick={() => !uploading && inputRef.current?.click()}
+            disabled={uploading}
+            className={cn(
+              "w-20 h-20 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors",
+              uploading
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:border-primary hover:text-primary"
+            )}
             aria-label="Add photo"
           >
-            <ImagePlus className="w-5 h-5" />
-            <span className="text-xs">Add</span>
+            {uploading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <ImagePlus className="w-5 h-5" />
+            )}
+            <span className="text-xs">{uploading ? "Uploading…" : "Add"}</span>
           </button>
         )}
       </div>
@@ -65,7 +102,8 @@ export function PhotoUpload({ photos, onChange, max = 5 }: PhotoUploadProps) {
         aria-label="Upload photos"
       />
       <p className="text-xs text-muted-foreground">
-        {photos.length}/{max} photos. Preview only — not uploaded to a server.
+        {photos.length}/{max} photos.{" "}
+        {uploading ? "Uploading…" : "Photos saved to cloud storage."}
       </p>
     </div>
   );

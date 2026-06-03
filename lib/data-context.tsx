@@ -1,10 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useRef } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+} from "react";
 import type { Household, SharedItem, Recommendation, Recipe, Person } from "./types";
-import { CURRENT_USER_HOUSEHOLD_ID } from "./mock-data";
 import { useAuth } from "./auth-context";
-import { type Repository, MockRepository } from "./repository";
+import * as dataActions from "@/app/actions/data";
 
 interface DataContextValue {
   households: Household[];
@@ -34,12 +39,17 @@ const DataContext = createContext<DataContextValue | null>(null);
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const repo = useRef<Repository>(new MockRepository());
-  const [households, setHouseholds] = useState<Household[]>(() =>
-    repo.current.listHouseholds(),
-  );
+  const [households, setHouseholds] = useState<Household[]>([]);
 
-  const currentHouseholdId = user?.householdId ?? CURRENT_USER_HOUSEHOLD_ID;
+  useEffect(() => {
+    dataActions.listHouseholds().then(setHouseholds);
+  }, []);
+
+  // Use || so an empty string (pre-onboarding user) also falls through to "".
+  // canEdit("") always returns false, which is correct for an unauthenticated/
+  // not-yet-onboarded user. Removed the CURRENT_USER_HOUSEHOLD_ID mock fallback
+  // which was dangerous — it could grant edit access to the seed household.
+  const currentHouseholdId = user?.householdId || "";
   const canEdit = useCallback(
     (hid: string) => hid === currentHouseholdId,
     [currentHouseholdId],
@@ -54,14 +64,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     updates: Partial<Pick<Household, "address" | "phone" | "notes">>,
   ) => {
     if (!canEdit(id)) return;
-    setHouseholds(repo.current.patchHousehold(id, updates));
+    dataActions.patchHousehold(id, updates).then(setHouseholds);
   };
 
   // ── People ─────────────────────────────────────────────────────────────────
 
   const addPerson = (hid: string, data: Omit<Person, "id">) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.createPerson(hid, data));
+    dataActions.createPerson(hid, data).then(setHouseholds);
   };
 
   const updatePerson = (
@@ -70,12 +80,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     data: Partial<Omit<Person, "id">>,
   ) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.patchPerson(hid, personId, data));
+    dataActions.patchPerson(hid, personId, data).then(setHouseholds);
   };
 
   const deletePerson = (hid: string, personId: string) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.removePerson(hid, personId));
+    dataActions.removePerson(hid, personId).then(setHouseholds);
   };
 
   // ── Shared Items ───────────────────────────────────────────────────────────
@@ -85,7 +95,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     data: Omit<SharedItem, "id" | "householdId">,
   ) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.createSharedItem(hid, data));
+    dataActions.createSharedItem(hid, data).then(setHouseholds);
   };
 
   const updateSharedItem = (
@@ -94,12 +104,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     data: Partial<Omit<SharedItem, "id" | "householdId">>,
   ) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.patchSharedItem(hid, itemId, data));
+    dataActions.patchSharedItem(hid, itemId, data).then(setHouseholds);
   };
 
   const deleteSharedItem = (hid: string, itemId: string) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.removeSharedItem(hid, itemId));
+    dataActions.removeSharedItem(hid, itemId).then(setHouseholds);
   };
 
   // ── Recommendations ────────────────────────────────────────────────────────
@@ -109,7 +119,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     data: Omit<Recommendation, "id" | "householdId">,
   ) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.createRecommendation(hid, data));
+    dataActions.createRecommendation(hid, data).then(setHouseholds);
   };
 
   const updateRecommendation = (
@@ -118,19 +128,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     data: Partial<Omit<Recommendation, "id" | "householdId">>,
   ) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.patchRecommendation(hid, recId, data));
+    dataActions.patchRecommendation(hid, recId, data).then(setHouseholds);
   };
 
   const deleteRecommendation = (hid: string, recId: string) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.removeRecommendation(hid, recId));
+    dataActions.removeRecommendation(hid, recId).then(setHouseholds);
   };
 
   // ── Recipes ────────────────────────────────────────────────────────────────
 
   const addRecipe = (hid: string, data: Omit<Recipe, "id" | "householdId">) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.createRecipe(hid, data));
+    dataActions.createRecipe(hid, data).then(setHouseholds);
   };
 
   const updateRecipe = (
@@ -139,12 +149,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     data: Partial<Omit<Recipe, "id" | "householdId">>,
   ) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.patchRecipe(hid, recipeId, data));
+    dataActions.patchRecipe(hid, recipeId, data).then(setHouseholds);
   };
 
   const deleteRecipe = (hid: string, recipeId: string) => {
     if (!canEdit(hid)) return;
-    setHouseholds(repo.current.removeRecipe(hid, recipeId));
+    dataActions.removeRecipe(hid, recipeId).then(setHouseholds);
   };
 
   return (

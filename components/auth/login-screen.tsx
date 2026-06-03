@@ -4,22 +4,25 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Home } from "lucide-react";
+import { Home, Loader2 } from "lucide-react";
 
 export function LoginScreen() {
   const { loginWithEmail, loginWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       setError("Please fill in both fields.");
       return;
     }
-    const ok = loginWithEmail(email, password);
+    setLoading(true);
+    const ok = await loginWithEmail(email, password);
     if (!ok) setError("Invalid credentials.");
+    setLoading(false);
   };
 
   return (
@@ -85,7 +88,8 @@ export function LoginScreen() {
               />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="h-11 text-base font-medium mt-1" disabled={!email || !password}>
+            <Button type="submit" className="h-11 text-base font-medium mt-1" disabled={!email || !password || loading}>
+              {loading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
               Sign In
             </Button>
           </form>
