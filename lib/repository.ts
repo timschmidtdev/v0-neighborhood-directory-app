@@ -2,66 +2,64 @@ import type { Household, Person, SharedItem, Recommendation, Recipe } from "./ty
 import { MOCK_HOUSEHOLDS } from "./mock-data";
 
 // ─── Interface ────────────────────────────────────────────────────────────────
-// All write methods return the complete updated Household[] so the consumer
-// (DataProvider) can sync React state in a single setHouseholds() call.
-// A real backend implementation would fire the API request then return the
-// refreshed list — no other file needs to change.
+// All write methods return Promise<Household[]> so the consumer (DataProvider)
+// can sync React state after the DB operation completes.
 
 export interface Repository {
   // Reads
-  listHouseholds(): Household[];
-  findHousehold(id: string): Household | undefined;
+  listHouseholds(): Promise<Household[]>;
+  findHousehold(id: string): Promise<Household | undefined>;
 
   // Household metadata
   patchHousehold(
     id: string,
     data: Partial<Pick<Household, "address" | "phone" | "notes">>,
-  ): Household[];
+  ): Promise<Household[]>;
 
   // People
-  createPerson(householdId: string, data: Omit<Person, "id">): Household[];
+  createPerson(householdId: string, data: Omit<Person, "id">): Promise<Household[]>;
   patchPerson(
     householdId: string,
     personId: string,
     data: Partial<Omit<Person, "id">>,
-  ): Household[];
-  removePerson(householdId: string, personId: string): Household[];
+  ): Promise<Household[]>;
+  removePerson(householdId: string, personId: string): Promise<Household[]>;
 
   // Shared Items
   createSharedItem(
     householdId: string,
     data: Omit<SharedItem, "id" | "householdId">,
-  ): Household[];
+  ): Promise<Household[]>;
   patchSharedItem(
     householdId: string,
     itemId: string,
     data: Partial<Omit<SharedItem, "id" | "householdId">>,
-  ): Household[];
-  removeSharedItem(householdId: string, itemId: string): Household[];
+  ): Promise<Household[]>;
+  removeSharedItem(householdId: string, itemId: string): Promise<Household[]>;
 
   // Recommendations
   createRecommendation(
     householdId: string,
     data: Omit<Recommendation, "id" | "householdId">,
-  ): Household[];
+  ): Promise<Household[]>;
   patchRecommendation(
     householdId: string,
     recId: string,
     data: Partial<Omit<Recommendation, "id" | "householdId">>,
-  ): Household[];
-  removeRecommendation(householdId: string, recId: string): Household[];
+  ): Promise<Household[]>;
+  removeRecommendation(householdId: string, recId: string): Promise<Household[]>;
 
   // Recipes
   createRecipe(
     householdId: string,
     data: Omit<Recipe, "id" | "householdId">,
-  ): Household[];
+  ): Promise<Household[]>;
   patchRecipe(
     householdId: string,
     recipeId: string,
     data: Partial<Omit<Recipe, "id" | "householdId">>,
-  ): Household[];
-  removeRecipe(householdId: string, recipeId: string): Household[];
+  ): Promise<Household[]>;
+  removeRecipe(householdId: string, recipeId: string): Promise<Household[]>;
 }
 
 // ─── Mock Implementation ──────────────────────────────────────────────────────
@@ -85,12 +83,12 @@ export class MockRepository implements Repository {
 
   // ── Reads ──────────────────────────────────────────────────────────────────
 
-  listHouseholds(): Household[] {
-    return this.snap();
+  listHouseholds(): Promise<Household[]> {
+    return Promise.resolve(this.snap());
   }
 
-  findHousehold(id: string): Household | undefined {
-    return this.households.find((h) => h.id === id);
+  findHousehold(id: string): Promise<Household | undefined> {
+    return Promise.resolve(this.households.find((h) => h.id === id));
   }
 
   // ── Household ──────────────────────────────────────────────────────────────
@@ -98,43 +96,43 @@ export class MockRepository implements Repository {
   patchHousehold(
     id: string,
     data: Partial<Pick<Household, "address" | "phone" | "notes">>,
-  ): Household[] {
+  ): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === id ? { ...h, ...data } : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   // ── People ─────────────────────────────────────────────────────────────────
 
-  createPerson(householdId: string, data: Omit<Person, "id">): Household[] {
+  createPerson(householdId: string, data: Omit<Person, "id">): Promise<Household[]> {
     const person: Person = { ...data, id: this.uid() };
     this.households = this.households.map((h) =>
       h.id === householdId ? { ...h, people: [...h.people, person] } : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   patchPerson(
     householdId: string,
     personId: string,
     data: Partial<Omit<Person, "id">>,
-  ): Household[] {
+  ): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, people: h.people.map((p) => p.id === personId ? { ...p, ...data } : p) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
-  removePerson(householdId: string, personId: string): Household[] {
+  removePerson(householdId: string, personId: string): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, people: h.people.filter((p) => p.id !== personId) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   // ── Shared Items ───────────────────────────────────────────────────────────
@@ -142,36 +140,36 @@ export class MockRepository implements Repository {
   createSharedItem(
     householdId: string,
     data: Omit<SharedItem, "id" | "householdId">,
-  ): Household[] {
+  ): Promise<Household[]> {
     const item: SharedItem = { ...data, id: this.uid(), householdId };
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, sharedItems: [...h.sharedItems, item] }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   patchSharedItem(
     householdId: string,
     itemId: string,
     data: Partial<Omit<SharedItem, "id" | "householdId">>,
-  ): Household[] {
+  ): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, sharedItems: h.sharedItems.map((i) => i.id === itemId ? { ...i, ...data } : i) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
-  removeSharedItem(householdId: string, itemId: string): Household[] {
+  removeSharedItem(householdId: string, itemId: string): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, sharedItems: h.sharedItems.filter((i) => i.id !== itemId) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   // ── Recommendations ────────────────────────────────────────────────────────
@@ -179,36 +177,36 @@ export class MockRepository implements Repository {
   createRecommendation(
     householdId: string,
     data: Omit<Recommendation, "id" | "householdId">,
-  ): Household[] {
+  ): Promise<Household[]> {
     const rec: Recommendation = { ...data, id: this.uid(), householdId };
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, recommendations: [...h.recommendations, rec] }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   patchRecommendation(
     householdId: string,
     recId: string,
     data: Partial<Omit<Recommendation, "id" | "householdId">>,
-  ): Household[] {
+  ): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, recommendations: h.recommendations.map((r) => r.id === recId ? { ...r, ...data } : r) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
-  removeRecommendation(householdId: string, recId: string): Household[] {
+  removeRecommendation(householdId: string, recId: string): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, recommendations: h.recommendations.filter((r) => r.id !== recId) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   // ── Recipes ────────────────────────────────────────────────────────────────
@@ -216,35 +214,35 @@ export class MockRepository implements Repository {
   createRecipe(
     householdId: string,
     data: Omit<Recipe, "id" | "householdId">,
-  ): Household[] {
+  ): Promise<Household[]> {
     const recipe: Recipe = { ...data, id: this.uid(), householdId };
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, recipes: [...h.recipes, recipe] }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
   patchRecipe(
     householdId: string,
     recipeId: string,
     data: Partial<Omit<Recipe, "id" | "householdId">>,
-  ): Household[] {
+  ): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, recipes: h.recipes.map((r) => r.id === recipeId ? { ...r, ...data } : r) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 
-  removeRecipe(householdId: string, recipeId: string): Household[] {
+  removeRecipe(householdId: string, recipeId: string): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === householdId
         ? { ...h, recipes: h.recipes.filter((r) => r.id !== recipeId) }
         : h,
     );
-    return this.snap();
+    return Promise.resolve(this.snap());
   }
 }

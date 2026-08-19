@@ -1,7 +1,5 @@
 import type { Household, PendingSignup } from "./types";
 
-export const VALID_INVITE_CODES = ["RUSTIC2026", "OAK123", "WILLOW99"];
-
 export const MOCK_HOUSEHOLDS: Household[] = [
   {
     id: "h1",

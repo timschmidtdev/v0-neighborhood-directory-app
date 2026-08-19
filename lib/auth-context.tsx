@@ -1,77 +1,102 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
-import type { User, PendingSignup } from "./types";
-import { MOCK_PENDING_SIGNUPS, VALID_INVITE_CODES } from "./mock-data";
+import React, { createContext, useContext, useMemo } from "react";
+import { Loader2 } from "lucide-react";
+import { useSession, signIn, signOut, signUp } from "@/lib/auth-client";
+import type { User } from "./types";
 
-export type AuthStep = "invite" | "login" | "authenticated";
+export type AuthStep = "login" | "onboarding" | "authenticated";
 
 interface AuthContextValue {
   step: AuthStep;
   user: User | null;
-  pendingSignups: PendingSignup[];
-  validateInviteCode: (code: string) => boolean;
-  loginWithEmail: (email: string, password: string) => boolean;
+  loginWithEmail: (email: string, password: string) => Promise<boolean>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<boolean>;
   loginWithGoogle: () => void;
   logout: () => void;
+  // Stubs — admin-view.tsx was rewritten in 6c.1 and no longer uses these
+  pendingSignups: never[];
   approveSignup: (id: string) => void;
   rejectSignup: (id: string) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const MOCK_USER: User = {
-  id: "u1",
-  name: "Jordan Park",
-  email: "jordan@willow15.com",
-  householdId: "h5",
-  isAdmin: true,
-};
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [step, setStep] = useState<AuthStep>("invite");
-  const [user, setUser] = useState<User | null>(null);
-  const [pendingSignups, setPendingSignups] = useState<PendingSignup[]>(MOCK_PENDING_SIGNUPS);
+  const { data: session, isPending } = useSession();
 
-  const validateInviteCode = useCallback((code: string) => {
-    const valid = VALID_INVITE_CODES.includes(code.toUpperCase() as typeof VALID_INVITE_CODES[number]);
-    if (valid) setStep("login");
-    return valid;
-  }, []);
+  const user: User | null = useMemo(() => {
+    if (!session?.user) return null;
+    const su = session.user as typeof session.user & {
+      householdId?: string | null;
+      isAdmin?: boolean;
+    };
+    return {
+      id: su.id,
+      name: su.name,
+      email: su.email,
+      householdId: su.householdId ?? "",
+      isAdmin: su.isAdmin ?? false,
+    };
+  }, [session]);
 
-  const loginWithEmail = useCallback((email: string, _password: string) => {
-    // Mock: any email/password combo works after invite code
-    void email;
-    setUser(MOCK_USER);
-    setStep("authenticated");
-    return true;
-  }, []);
+  const step: AuthStep = useMemo(() => {
+    if (!session?.user) return "login";
+    const su = session.user as typeof session.user & { householdId?: string | null };
+    if (!su.householdId) return "onboarding";
+    return "authenticated";
+  }, [session]);
 
-  const loginWithGoogle = useCallback(() => {
-    setUser(MOCK_USER);
-    setStep("authenticated");
-  }, []);
+  // Async so the login form can show a real error on wrong credentials.
+  const loginWithEmail = async (email: string, password: string): Promise<boolean> => {
+    try {
+      const result = await signIn.email({ email, password });
+      return !result.error;
+    } catch {
+      return false;
+    }
+  };
 
-  const logout = useCallback(() => {
-    setUser(null);
-    setStep("invite");
-  }, []);
+  const signUpWithEmail = async (name: string, email: string, password: string): Promise<boolean> => {
+    try {
+      const result = await signUp.email({ name, email, password });
+      return !result.error;
+    } catch {
+      return false;
+    }
+  };
 
-  const approveSignup = useCallback((id: string) => {
-    setPendingSignups((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: "approved" } : s))
+  const loginWithGoogle = () => {
+    const callbackURL = typeof window !== "undefined" ? window.location.href : "/";
+    void signIn.social({ provider: "google", callbackURL });
+  };
+
+  const logout = () => {
+    void signOut({ fetchOptions: { onSuccess: () => { window.location.href = "/"; } } });
+  };
+
+  // Show a spinner while the session is loading instead of blank screen
+  if (isPending) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
     );
-  }, []);
-
-  const rejectSignup = useCallback((id: string) => {
-    setPendingSignups((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: "rejected" } : s))
-    );
-  }, []);
+  }
 
   return (
     <AuthContext.Provider
-      value={{ step, user, pendingSignups, validateInviteCode, loginWithEmail, loginWithGoogle, logout, approveSignup, rejectSignup }}
+      value={{
+        step,
+        user,
+        loginWithEmail,
+        signUpWithEmail,
+        loginWithGoogle,
+        logout,
+        pendingSignups: [],
+        approveSignup: () => {},
+        rejectSignup: () => {},
+      }}
     >
       {children}
     </AuthContext.Provider>

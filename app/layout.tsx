@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
-import { RootWrapper } from '@/components/root-wrapper'
+import { ClientRootWrapper } from '@/components/client-root-wrapper'
 import './globals.css'
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -23,9 +23,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${plusJakarta.variable} bg-background`}>
       <body className="font-sans antialiased">
-        <RootWrapper>
+        <ClientRootWrapper>
           {children}
-        </RootWrapper>
+        </ClientRootWrapper>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
