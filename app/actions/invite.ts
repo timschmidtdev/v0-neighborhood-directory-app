@@ -55,6 +55,37 @@ export async function promoteToAdmin(userId: string): Promise<void> {
   if (result.length === 0) throw new Error("User not found");
 }
 
+// ── Admin bootstrap ───────────────────────────────────────────────────────────
+
+/**
+ * Allows the initial admin (no householdId yet) to create the first household
+ * without needing an invite token.
+ */
+export async function adminBootstrap(data: {
+  address: string;
+  phone: string;
+  notes: string;
+}): Promise<void> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) throw new Error("Unauthorized");
+  const su = session.user as typeof session.user & { isAdmin?: boolean };
+  if (!su.isAdmin) throw new Error("Unauthorized");
+
+  const [h] = await db
+    .insert(householdsTable)
+    .values({ address: data.address, phone: data.phone, notes: data.notes })
+    .returning();
+
+  await db.insert(people).values({
+    householdId: h.id,
+    name: session.user.name,
+    email: session.user.email,
+    cell: "",
+  });
+
+  await db.update(baUsers).set({ householdId: h.id }).where(eq(baUsers.id, session.user.id));
+}
+
 // ── Invite claim flow ─────────────────────────────────────────────────────────
 
 /**

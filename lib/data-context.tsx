@@ -42,8 +42,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [households, setHouseholds] = useState<Household[]>([]);
 
   useEffect(() => {
+    if (!user) return;
     dataActions.listHouseholds().then(setHouseholds);
-  }, []);
+  }, [user]);
 
   // Use || so an empty string (pre-onboarding user) also falls through to "".
   // canEdit("") always returns false, which is correct for an unauthenticated/
