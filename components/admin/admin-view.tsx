@@ -6,7 +6,7 @@ import { useData } from "@/lib/data-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  ShieldCheck, Copy, Check, Link as LinkIcon, Loader2, UserPlus,
+  ShieldCheck, Copy, Check, Link as LinkIcon, Loader2, UserPlus, Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
@@ -14,6 +14,7 @@ import {
   createInvite,
   listInvites,
   promoteToAdmin,
+  revokeInvite,
 } from "@/app/actions/invite";
 
 type Invite = {
@@ -32,9 +33,11 @@ export function AdminView() {
   const [selectedHousehold, setSelectedHousehold] = useState("");
   const [generatedUrl, setGeneratedUrl] = useState("");
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedRowId, setCopiedRowId] = useState<string | null>(null);
   const [promoteEmail, setPromoteEmail] = useState("");
   const [isPending, startTransition] = useTransition();
   const [isPromoting, startPromoteTransition] = useTransition();
+  const [revokingId, setRevokingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user?.isAdmin) return;
@@ -69,6 +72,23 @@ export function AdminView() {
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2000);
     });
+  };
+
+  const handleCopyRow = (invite: Invite) => {
+    const url = `${window.location.origin}/onboarding?token=${invite.token}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedRowId(invite.id);
+      setTimeout(() => setCopiedRowId(null), 2000);
+    });
+  };
+
+  const handleRevoke = (invite: Invite) => {
+    setRevokingId(invite.id);
+    revokeInvite(invite.id)
+      .then(() => listInvites())
+      .then((rows) => setInvitesList(rows as Invite[]))
+      .catch(() => toast({ title: "Error", description: "Could not revoke invite.", variant: "destructive" }))
+      .finally(() => setRevokingId(null));
   };
 
   const handlePromote = () => {
@@ -171,10 +191,10 @@ export function AdminView() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
-                  <th className="text-left px-4 py-3 font-medium text-muted-foreground">Token</th>
                   <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Household</th>
                   <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Created</th>
                   <th className="text-left px-4 py-3 font-medium text-muted-foreground">Status</th>
+                  <th className="text-right px-4 py-3 font-medium text-muted-foreground">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -182,14 +202,12 @@ export function AdminView() {
                   const household = invite.householdId
                     ? households.find((h) => h.id === invite.householdId)
                     : null;
+                  const isRevoking = revokingId === invite.id;
                   return (
                     <tr
                       key={invite.id}
                       className={cn("border-b border-border last:border-0", i % 2 === 1 && "bg-muted/20")}
                     >
-                      <td className="px-4 py-3 font-mono text-xs text-foreground">
-                        {invite.token.slice(0, 8)}…
-                      </td>
                       <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">
                         {household?.address ?? <span className="opacity-50">—</span>}
                       </td>
@@ -206,6 +224,33 @@ export function AdminView() {
                             Pending
                           </span>
                         )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          {!invite.usedAt && (
+                            <>
+                              <button
+                                onClick={() => handleCopyRow(invite)}
+                                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                                title="Copy invite link"
+                              >
+                                {copiedRowId === invite.id
+                                  ? <Check className="w-3.5 h-3.5 text-green-600" />
+                                  : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                              <button
+                                onClick={() => handleRevoke(invite)}
+                                disabled={isRevoking}
+                                className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-40"
+                                title="Revoke invite"
+                              >
+                                {isRevoking
+                                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  : <Trash2 className="w-3.5 h-3.5" />}
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

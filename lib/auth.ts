@@ -16,11 +16,6 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    // Disable open registration — new users must arrive via an invite link.
-    // The claimInvite server action handles account-linked household assignment
-    // after the account exists. Google OAuth new users are also gated at the
-    // onboarding screen where a valid invite token is required.
-    disableSignUp: true,
   },
 
   socialProviders: {

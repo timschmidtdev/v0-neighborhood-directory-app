@@ -1,28 +1,42 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Home, Loader2 } from "lucide-react";
 
 export function LoginScreen() {
-  const { loginWithEmail, loginWithGoogle } = useAuth();
+  const { loginWithEmail, signUpWithEmail, loginWithGoogle } = useAuth();
+  const searchParams = useSearchParams();
+  const hasInvite = !!searchParams.get("token");
+  const [mode, setMode] = useState<"signin" | "signup">(hasInvite ? "signup" : "signin");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const clearError = () => setError("");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError("Please fill in both fields.");
+    if (!email || !password || (mode === "signup" && !name)) {
+      setError("Please fill in all fields.");
       return;
     }
     setLoading(true);
-    const ok = await loginWithEmail(email, password);
-    if (!ok) setError("Invalid credentials.");
+    const ok = mode === "signin"
+      ? await loginWithEmail(email, password)
+      : await signUpWithEmail(name, email, password);
+    if (!ok) setError(mode === "signin" ? "Invalid credentials." : "Could not create account — an account with that email may already exist. Try signing in instead.");
     setLoading(false);
+  };
+
+  const switchMode = (next: "signin" | "signup") => {
+    setMode(next);
+    setError("");
   };
 
   return (
@@ -37,7 +51,23 @@ export function LoginScreen() {
         </div>
 
         <div className="bg-card rounded-2xl border border-border p-8 shadow-sm">
-          <h2 className="text-xl font-semibold text-foreground mb-6">Sign in to your account</h2>
+          {/* Mode tabs */}
+          <div className="flex rounded-lg bg-muted p-1 mb-6">
+            <button
+              type="button"
+              onClick={() => switchMode("signin")}
+              className={`flex-1 text-sm font-medium py-1.5 rounded-md transition-colors ${mode === "signin" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("signup")}
+              className={`flex-1 text-sm font-medium py-1.5 rounded-md transition-colors ${mode === "signup" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Create Account
+            </button>
+          </div>
 
           {/* Google */}
           <Button
@@ -57,11 +87,26 @@ export function LoginScreen() {
 
           <div className="relative flex items-center gap-3 my-4">
             <div className="flex-1 h-px bg-border" />
-            <span className="text-xs text-muted-foreground">or sign in with email</span>
+            <span className="text-xs text-muted-foreground">or use email</span>
             <div className="flex-1 h-px bg-border" />
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            {mode === "signup" && (
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1.5">
+                  Full name
+                </label>
+                <Input
+                  id="name"
+                  type="text"
+                  placeholder="Jane Smith"
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); clearError(); }}
+                  autoFocus
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
                 Email address
@@ -71,8 +116,8 @@ export function LoginScreen() {
                 type="email"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(""); }}
-                autoFocus
+                onChange={(e) => { setEmail(e.target.value); clearError(); }}
+                autoFocus={mode === "signin"}
               />
             </div>
             <div>
@@ -84,18 +129,22 @@ export function LoginScreen() {
                 type="password"
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(""); }}
+                onChange={(e) => { setPassword(e.target.value); clearError(); }}
               />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="h-11 text-base font-medium mt-1" disabled={!email || !password || loading}>
+            <Button
+              type="submit"
+              className="h-11 text-base font-medium mt-1"
+              disabled={!email || !password || (mode === "signup" && !name) || loading}
+            >
               {loading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-              Sign In
+              {mode === "signin" ? "Sign In" : "Create Account"}
             </Button>
           </form>
 
           <p className="text-center text-xs text-muted-foreground mt-6">
-            By signing in you agree to our neighborhood directory guidelines.
+            By continuing you agree to our neighborhood directory guidelines.
           </p>
         </div>
       </div>

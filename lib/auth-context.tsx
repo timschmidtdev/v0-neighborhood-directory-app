@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useMemo } from "react";
 import { Loader2 } from "lucide-react";
-import { useSession, signIn, signOut } from "@/lib/auth-client";
+import { useSession, signIn, signOut, signUp } from "@/lib/auth-client";
 import type { User } from "./types";
 
 export type AuthStep = "login" | "onboarding" | "authenticated";
@@ -11,6 +11,7 @@ interface AuthContextValue {
   step: AuthStep;
   user: User | null;
   loginWithEmail: (email: string, password: string) => Promise<boolean>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<boolean>;
   loginWithGoogle: () => void;
   logout: () => void;
   // Stubs — admin-view.tsx was rewritten in 6c.1 and no longer uses these
@@ -56,8 +57,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signUpWithEmail = async (name: string, email: string, password: string): Promise<boolean> => {
+    try {
+      const result = await signUp.email({ name, email, password });
+      return !result.error;
+    } catch {
+      return false;
+    }
+  };
+
   const loginWithGoogle = () => {
-    void signIn.social({ provider: "google", callbackURL: "/" });
+    const callbackURL = typeof window !== "undefined" ? window.location.href : "/";
+    void signIn.social({ provider: "google", callbackURL });
   };
 
   const logout = () => {
@@ -79,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         step,
         user,
         loginWithEmail,
+        signUpWithEmail,
         loginWithGoogle,
         logout,
         pendingSignups: [],

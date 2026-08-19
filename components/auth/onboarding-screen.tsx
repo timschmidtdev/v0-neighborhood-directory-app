@@ -26,7 +26,7 @@ function hardRedirect() {
   window.location.replace("/");
 }
 
-function CreateForm({ onSubmit }: { onSubmit: (data: { address: string; phone: string; notes: string }) => void; pending: boolean }) {
+function CreateForm({ onSubmit, pending }: { onSubmit: (data: { address: string; phone: string; notes: string }) => void; pending: boolean }) {
   const [form, setForm] = useState({ address: "", phone: "", notes: "" });
   return (
     <form
@@ -58,7 +58,7 @@ function CreateForm({ onSubmit }: { onSubmit: (data: { address: string; phone: s
           onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
         />
       </div>
-      <Button type="submit" disabled={!form.address.trim()} className="h-11">
+      <Button type="submit" disabled={!form.address.trim() || pending} className="h-11">
         Create Household
       </Button>
     </form>

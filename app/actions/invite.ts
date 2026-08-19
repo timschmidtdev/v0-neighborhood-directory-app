@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { eq, and, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { invites, baUsers, households as householdsTable } from "@/db/schema";
+import { invites, baUsers, households as householdsTable, people } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 // ── Auth helpers ──────────────────────────────────────────────────────────────
@@ -44,9 +44,15 @@ export async function listInvites() {
   return db.select().from(invites).orderBy(invites.createdAt);
 }
 
+export async function revokeInvite(inviteId: string): Promise<void> {
+  await requireAdmin();
+  await db.delete(invites).where(and(eq(invites.id, inviteId), isNull(invites.usedAt)));
+}
+
 export async function promoteToAdmin(userId: string): Promise<void> {
   await requireAdmin();
-  await db.update(baUsers).set({ isAdmin: true }).where(eq(baUsers.id, userId));
+  const result = await db.update(baUsers).set({ isAdmin: true }).where(eq(baUsers.id, userId)).returning({ id: baUsers.id });
+  if (result.length === 0) throw new Error("User not found");
 }
 
 // ── Invite claim flow ─────────────────────────────────────────────────────────
@@ -109,6 +115,14 @@ export async function claimInvite(
       })
       .returning();
     householdId = h.id;
+
+    // Add the creating user as the first resident of their new household
+    await db.insert(people).values({
+      householdId,
+      name: user.name,
+      email: user.email,
+      cell: "",
+    });
   }
 
   // Attach the user to the household
