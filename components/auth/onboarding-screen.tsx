@@ -12,6 +12,7 @@ import {
   type ClaimAssignment,
 } from "@/app/actions/invite";
 import { toast } from "@/hooks/use-toast";
+import { formatPhoneNumber } from "@/lib/phone";
 
 type Mode = "choose" | "join" | "create";
 type TokenState =
@@ -48,6 +49,7 @@ function CreateForm({ onSubmit, pending }: { onSubmit: (data: { address: string;
           placeholder="(555) 000-0000"
           value={form.phone}
           onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+          onBlur={(e) => setForm((f) => ({ ...f, phone: formatPhoneNumber(e.target.value) }))}
         />
       </div>
       <div>

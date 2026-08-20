@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { MapPin, Phone, StickyNote, Mail, Smartphone, ArrowLeft, Package, Star, ChefHat } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatPhoneDisplay, digitsOnly } from "@/lib/phone";
 
 interface HouseholdDetailProps {
   householdId: string;
@@ -58,7 +59,7 @@ export function HouseholdDetail({ householdId }: HouseholdDetailProps) {
             {household.phone && (
               <div className="flex items-center gap-1.5 mt-1 text-muted-foreground">
                 <Phone className="w-4 h-4 shrink-0" />
-                <span>{household.phone}</span>
+                <span>{formatPhoneDisplay(household.phone)}</span>
               </div>
             )}
           </div>
@@ -92,7 +93,7 @@ export function HouseholdDetail({ householdId }: HouseholdDetailProps) {
                   </div>
                   <div className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground">
                     <Smartphone className="w-3 h-3 shrink-0" />
-                    <a href={`tel:${p.cell}`} className="hover:text-primary">{p.cell}</a>
+                    <a href={`tel:${digitsOnly(p.cell)}`} className="hover:text-primary">{formatPhoneDisplay(p.cell)}</a>
                   </div>
                 </div>
               </div>
