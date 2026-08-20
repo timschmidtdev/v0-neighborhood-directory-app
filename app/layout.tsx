@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -8,6 +8,10 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
   weight: ["400", "500", "600", "700", "800"],
 });
+
+export const viewport: Viewport = {
+  themeColor: "#b85b3a",
+};
 
 export const metadata: Metadata = {
   title: "Directory — Neighborhood",

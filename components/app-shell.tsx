@@ -147,7 +147,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Menu className="w-4 h-4 text-sidebar-foreground" />
           </button>
         </SheetTrigger>
-        <SheetContent side="left" className="p-0 w-64 border-0">
+        <SheetContent
+          side="left"
+          className="p-0 w-64 border-0"
+          aria-describedby={undefined}
+        >
           <Sidebar onClose={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
