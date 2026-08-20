@@ -8,7 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {
-  Home, BookOpen, Star, ChefHat, Package, ShieldCheck, Menu, LogOut, User2,
+  Home,
+  BookOpen,
+  Star,
+  ChefHat,
+  Package,
+  ShieldCheck,
+  Menu,
+  LogOut,
+  User2,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -19,7 +27,17 @@ const NAV_ITEMS = [
   { href: "/my-household", label: "My Household", icon: User2 },
 ];
 
-function NavLink({ href, label, icon: Icon, onClick }: { href: string; label: string; icon: React.ElementType; onClick?: () => void }) {
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  onClick?: () => void;
+}) {
   const pathname = usePathname();
   const isActive = pathname === href;
   return (
@@ -30,7 +48,7 @@ function NavLink({ href, label, icon: Icon, onClick }: { href: string; label: st
         "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
         isActive
           ? "bg-primary text-primary-foreground"
-          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
       )}
     >
       <Icon className="w-4 h-4 shrink-0" />
@@ -50,8 +68,12 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
             <Home className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <p className="font-semibold text-sidebar-foreground leading-tight">Rustic Lodge</p>
-            <p className="text-xs text-sidebar-foreground/50 leading-tight">Neighborhood Directory</p>
+            <p className="font-semibold text-sidebar-foreground leading-tight">
+              Rustic Lodge
+            </p>
+            <p className="text-xs text-sidebar-foreground/50 leading-tight">
+              Neighborhood Directory
+            </p>
           </div>
         </div>
       </div>
@@ -64,7 +86,12 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         {user?.isAdmin && (
           <>
             <div className="mx-3 my-2 h-px bg-sidebar-border" />
-            <NavLink href="/admin" label="Admin" icon={ShieldCheck} onClick={onClose} />
+            <NavLink
+              href="/admin"
+              label="Admin"
+              icon={ShieldCheck}
+              onClick={onClose}
+            />
           </>
         )}
       </nav>
@@ -77,8 +104,12 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
               {user.name.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-sidebar-foreground truncate">{user.name}</p>
-              <p className="text-xs text-sidebar-foreground/50 truncate">{user.email}</p>
+              <p className="text-sm font-medium text-sidebar-foreground truncate">
+                {user.name}
+              </p>
+              <p className="text-xs text-sidebar-foreground/50 truncate">
+                {user.email}
+              </p>
             </div>
             <Button
               variant="ghost"
