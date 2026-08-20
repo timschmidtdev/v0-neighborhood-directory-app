@@ -1,6 +1,6 @@
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
-export const SHARED_ITEM_CATEGORIES = ["Yard", "Home Improvement", "Toys", "Craft"] as const;
+export const SHARED_ITEM_CATEGORIES = ["Yard", "Home Improvement", "Toys", "Craft", "Kitchen"] as const;
 export type SharedItemCategory = (typeof SHARED_ITEM_CATEGORIES)[number];
 
 export const RECOMMENDATION_CATEGORIES = ["Contractors", "Home Services", "Restaurants", "Baby Sitters"] as const;
