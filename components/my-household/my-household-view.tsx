@@ -14,7 +14,7 @@ import { PhotoUpload } from "@/components/shared/photo-upload";
 import { Pencil, Trash2, Plus, Check, X as XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { formatPhoneNumber, formatPhoneDisplay } from "@/lib/phone";
+import { formatPhoneNumber, formatPhoneDisplay, formatPhoneAsYouType } from "@/lib/phone";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -130,7 +130,7 @@ function PersonRow({ person, hid, editable }: { person: Person; hid: string; edi
       <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
-          <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} onBlur={(v) => setDraft((d) => ({ ...d, cell: formatPhoneNumber(v) }))} />
+          <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: formatPhoneAsYouType(v) }))} onBlur={(v) => setDraft((d) => ({ ...d, cell: formatPhoneNumber(v) }))} />
         </div>
         <TextField label="Email" value={draft.email} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} />
         <div className="flex gap-2">
@@ -170,7 +170,7 @@ function AddPersonForm({ hid, onDone }: { hid: string; onDone: () => void }) {
     <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} placeholder="Full name" />
-        <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} onBlur={(v) => setDraft((d) => ({ ...d, cell: formatPhoneNumber(v) }))} placeholder="(555) 000-0000" />
+        <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: formatPhoneAsYouType(v) }))} onBlur={(v) => setDraft((d) => ({ ...d, cell: formatPhoneNumber(v) }))} placeholder="(555) 000-0000" />
       </div>
       <TextField label="Email" value={draft.email} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} placeholder="you@example.com" />
       <div className="flex gap-2">
@@ -464,7 +464,7 @@ export function MyHouseholdView() {
         {editingBasic ? (
           <div className="flex flex-col gap-3">
             <TextField label="Address" value={basic.address} onChange={(v) => setBasic((b) => ({ ...b, address: v }))} />
-            <TextField label="Home Phone" value={basic.phone} onChange={(v) => setBasic((b) => ({ ...b, phone: v }))} onBlur={(v) => setBasic((b) => ({ ...b, phone: formatPhoneNumber(v) }))} />
+            <TextField label="Home Phone" value={basic.phone} onChange={(v) => setBasic((b) => ({ ...b, phone: formatPhoneAsYouType(v) }))} onBlur={(v) => setBasic((b) => ({ ...b, phone: formatPhoneNumber(v) }))} />
             <TextField label="Notes (kids, pets, etc.)" value={basic.notes} onChange={(v) => setBasic((b) => ({ ...b, notes: v }))} multiline />
             <div className="flex gap-2">
               <Button size="sm" className="h-7 gap-1" onClick={saveBasic}><Check className="w-3.5 h-3.5" />Save</Button>
