@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Household } from "@/lib/types";
 import { MapPin, Phone, Users, StickyNote } from "lucide-react";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 interface HouseholdCardProps {
   household: Household;
@@ -46,7 +47,7 @@ export function HouseholdCard({ household }: HouseholdCardProps) {
         {household.phone && (
           <div className="flex items-center gap-1.5 mb-2">
             <Phone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <p className="text-sm text-muted-foreground">{household.phone}</p>
+            <p className="text-sm text-muted-foreground">{formatPhoneDisplay(household.phone)}</p>
           </div>
         )}
 

@@ -14,6 +14,7 @@ import { PhotoUpload } from "@/components/shared/photo-upload";
 import { Pencil, Trash2, Plus, Check, X as XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { formatPhoneNumber, formatPhoneDisplay } from "@/lib/phone";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,7 +91,7 @@ function SelectField<T extends string>({ label, value, options, onChange }: { la
   );
 }
 
-function TextField({ label, value, onChange, placeholder, multiline }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean }) {
+function TextField({ label, value, onChange, onBlur, placeholder, multiline }: { label: string; value: string; onChange: (v: string) => void; onBlur?: (v: string) => void; placeholder?: string; multiline?: boolean }) {
   return (
     <div>
       <label className="block text-xs font-medium text-foreground mb-1">{label}</label>
@@ -98,12 +99,13 @@ function TextField({ label, value, onChange, placeholder, multiline }: { label: 
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={(e) => onBlur?.(e.target.value)}
           placeholder={placeholder}
           rows={3}
           className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
         />
       ) : (
-        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+        <Input value={value} onChange={(e) => onChange(e.target.value)} onBlur={(e) => onBlur?.(e.target.value)} placeholder={placeholder} />
       )}
     </div>
   );
@@ -114,10 +116,10 @@ function TextField({ label, value, onChange, placeholder, multiline }: { label: 
 function PersonRow({ person, hid, editable }: { person: Person; hid: string; editable: boolean }) {
   const { updatePerson, deletePerson } = useData();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(person);
+  const [draft, setDraft] = useState({ ...person, cell: formatPhoneNumber(person.cell) });
 
   const save = () => {
-    updatePerson(hid, person.id, { name: draft.name, email: draft.email, cell: draft.cell });
+    updatePerson(hid, person.id, { name: draft.name, email: draft.email, cell: formatPhoneNumber(draft.cell) });
     setEditing(false);
     toast({ title: "Person updated" });
   };
@@ -128,7 +130,7 @@ function PersonRow({ person, hid, editable }: { person: Person; hid: string; edi
       <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
-          <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} />
+          <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} onBlur={(v) => setDraft((d) => ({ ...d, cell: formatPhoneNumber(v) }))} />
         </div>
         <TextField label="Email" value={draft.email} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} />
         <div className="flex gap-2">
@@ -143,7 +145,7 @@ function PersonRow({ person, hid, editable }: { person: Person; hid: string; edi
     <div className="bg-card rounded-xl border border-border p-4 flex items-start justify-between gap-3">
       <div>
         <p className="font-medium text-foreground">{person.name}</p>
-        <p className="text-xs text-muted-foreground">{person.email} · {person.cell}</p>
+        <p className="text-xs text-muted-foreground">{person.email} · {formatPhoneDisplay(person.cell)}</p>
       </div>
       <RowActions
         onEdit={() => setEditing(true)}
@@ -160,7 +162,7 @@ function AddPersonForm({ hid, onDone }: { hid: string; onDone: () => void }) {
   const [draft, setDraft] = useState({ name: "", email: "", cell: "" });
   const save = () => {
     if (!draft.name.trim()) return;
-    addPerson(hid, draft);
+    addPerson(hid, { ...draft, cell: formatPhoneNumber(draft.cell) });
     onDone();
     toast({ title: "Person added" });
   };
@@ -168,7 +170,7 @@ function AddPersonForm({ hid, onDone }: { hid: string; onDone: () => void }) {
     <div className="bg-muted/40 rounded-xl border border-border p-4 flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Name" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} placeholder="Full name" />
-        <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} placeholder="(555) 000-0000" />
+        <TextField label="Cell" value={draft.cell} onChange={(v) => setDraft((d) => ({ ...d, cell: v }))} onBlur={(v) => setDraft((d) => ({ ...d, cell: formatPhoneNumber(v) }))} placeholder="(555) 000-0000" />
       </div>
       <TextField label="Email" value={draft.email} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} placeholder="you@example.com" />
       <div className="flex gap-2">
@@ -427,7 +429,7 @@ export function MyHouseholdView() {
   const editable = canEdit(hid);
 
   const [editingBasic, setEditingBasic] = useState(false);
-  const [basic, setBasic] = useState({ address: household?.address ?? "", phone: household?.phone ?? "", notes: household?.notes ?? "" });
+  const [basic, setBasic] = useState({ address: household?.address ?? "", phone: formatPhoneNumber(household?.phone ?? ""), notes: household?.notes ?? "" });
 
   const [addingPerson, setAddingPerson] = useState(false);
   const [addingItem, setAddingItem] = useState(false);
@@ -437,7 +439,7 @@ export function MyHouseholdView() {
   if (!household) return <div className="p-6 text-muted-foreground">Household not found.</div>;
 
   const saveBasic = () => {
-    updateHousehold(hid, basic);
+    updateHousehold(hid, { ...basic, phone: formatPhoneNumber(basic.phone) });
     setEditingBasic(false);
     toast({ title: "Household info saved" });
   };
@@ -454,7 +456,7 @@ export function MyHouseholdView() {
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-foreground">Household Info</h2>
           {editable && !editingBasic && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setBasic({ address: household.address, phone: household.phone, notes: household.notes }); setEditingBasic(true); }}>
+            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setBasic({ address: household.address, phone: formatPhoneNumber(household.phone), notes: household.notes }); setEditingBasic(true); }}>
               <Pencil className="w-3.5 h-3.5" />Edit
             </Button>
           )}
@@ -462,7 +464,7 @@ export function MyHouseholdView() {
         {editingBasic ? (
           <div className="flex flex-col gap-3">
             <TextField label="Address" value={basic.address} onChange={(v) => setBasic((b) => ({ ...b, address: v }))} />
-            <TextField label="Home Phone" value={basic.phone} onChange={(v) => setBasic((b) => ({ ...b, phone: v }))} />
+            <TextField label="Home Phone" value={basic.phone} onChange={(v) => setBasic((b) => ({ ...b, phone: v }))} onBlur={(v) => setBasic((b) => ({ ...b, phone: formatPhoneNumber(v) }))} />
             <TextField label="Notes (kids, pets, etc.)" value={basic.notes} onChange={(v) => setBasic((b) => ({ ...b, notes: v }))} multiline />
             <div className="flex gap-2">
               <Button size="sm" className="h-7 gap-1" onClick={saveBasic}><Check className="w-3.5 h-3.5" />Save</Button>
@@ -472,7 +474,7 @@ export function MyHouseholdView() {
         ) : (
           <dl className="text-sm space-y-1">
             <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Address</dt><dd className="text-foreground">{household.address}</dd></div>
-            <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Phone</dt><dd className="text-foreground">{household.phone || "—"}</dd></div>
+            <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Phone</dt><dd className="text-foreground">{formatPhoneDisplay(household.phone) || "—"}</dd></div>
             {household.notes && <div className="flex gap-2"><dt className="text-muted-foreground w-24 shrink-0">Notes</dt><dd className="text-foreground">{household.notes}</dd></div>}
           </dl>
         )}
