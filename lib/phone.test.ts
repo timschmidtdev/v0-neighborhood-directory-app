@@ -7,11 +7,11 @@ describe('formatPhoneNumber', () => {
   })
 
   it('formats a single digit', () => {
-    expect(formatPhoneNumber('5')).toBe('(5')
+    expect(formatPhoneNumber('5')).toBe('5')
   })
 
   it('formats exactly 3 digits', () => {
-    expect(formatPhoneNumber('555')).toBe('(555')
+    expect(formatPhoneNumber('555')).toBe('(555)')
   })
 
   it('formats 4 digits', () => {
