@@ -53,6 +53,9 @@ const nextConfig = {
     unoptimized: true,
   },
   serverExternalPackages: ["better-auth"],
+  // next-pwa adds a webpack config; this empty field tells Next.js 16 we're aware and
+  // still want Turbopack for local dev (PWA is disabled in dev anyway).
+  turbopack: {},
 };
 
 export default withPWA(nextConfig);
