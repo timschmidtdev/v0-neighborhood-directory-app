@@ -6,13 +6,14 @@ import { RECOMMENDATION_CATEGORIES, type RecommendationCategory } from "@/lib/ty
 import type { Recommendation, Household } from "@/lib/types";
 import { CategoryFilter } from "@/components/shared/category-filter";
 import { Input } from "@/components/ui/input";
-import { Star, Home, Wrench, UtensilsCrossed, Hammer, Search } from "lucide-react";
+import { Star, Home, Wrench, UtensilsCrossed, Hammer, Search, Sprout } from "lucide-react";
 import Link from "next/link";
 
 const CATEGORY_ICONS: Record<RecommendationCategory, React.ElementType> = {
   Contractors: Hammer,
   "Home Services": Wrench,
   Restaurants: UtensilsCrossed,
+  "Baby Sitters": Sprout,
 };
 
 function RecommendationCard({ rec, household }: { rec: Recommendation; household: Household }) {

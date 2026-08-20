@@ -243,6 +243,13 @@ export const MOCK_HOUSEHOLDS: Household[] = [
         description: "Painted our entire interior in 3 days — no runs, no mess, and the color matching was perfect.",
         category: "Contractors",
       },
+      {
+        id: "r8",
+        householdId: "h5",
+        name: "Sophie M.",
+        description: "Wonderful with kids of all ages. CPR certified, very responsible, and the kids adore her.",
+        category: "Baby Sitters",
+      },
     ],
     recipes: [
       {
