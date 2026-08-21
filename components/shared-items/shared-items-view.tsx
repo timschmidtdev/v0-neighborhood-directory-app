@@ -38,13 +38,13 @@ function ItemCard({ item, household }: { item: SharedItem; household: Household 
 
         {/* Content is the primary focus of the card */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 mb-1">
             <h3 className="font-semibold text-foreground text-sm leading-snug text-balance">{item.title}</h3>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary text-secondary-foreground shrink-0">
               {item.category}
             </span>
           </div>
-          <p className="text-sm text-muted-foreground leading-snug line-clamp-1 mt-0.5">{item.description}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
           <Link
             href={`/household/${household.id}`}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5"
