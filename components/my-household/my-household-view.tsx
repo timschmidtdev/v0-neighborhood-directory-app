@@ -446,10 +446,13 @@ export function MyHouseholdView() {
 
   return (
     <div className="max-w-3xl mx-auto p-6">
-      <div className="mb-6">
+      <div className="mb-6 hidden md:block">
         <h1 className="text-2xl font-bold text-foreground">My Household</h1>
         <p className="text-muted-foreground mt-1">Manage your household profile</p>
       </div>
+      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+        Manage your household profile
+      </p>
 
       {/* Basic Info */}
       <section className="bg-card border border-border rounded-2xl p-5 mb-5 shadow-sm">

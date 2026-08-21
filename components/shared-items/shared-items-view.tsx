@@ -94,10 +94,13 @@ export function SharedItemsView() {
 
   return (
     <div className="max-w-5xl mx-auto p-6">
-      <div className="mb-6">
+      <div className="mb-6 hidden md:block">
         <h1 className="text-2xl font-bold text-foreground">Shared Items</h1>
         <p className="text-muted-foreground mt-1">Things neighbors are lending or giving away</p>
       </div>
+      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+        Things neighbors are lending or giving away
+      </p>
 
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

@@ -127,8 +127,19 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   );
 }
 
+const MOBILE_TITLES: Record<string, string> = {
+  "/": "Directory",
+  "/shared-items": "Shared Items",
+  "/recommendations": "Recommendations",
+  "/recipes": "Recipes",
+  "/my-household": "My Household",
+  "/admin": "Admin",
+};
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
+  const mobileTitle = MOBILE_TITLES[pathname];
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -139,14 +150,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile sidebar */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetTrigger asChild>
-          <button
-            className="md:hidden fixed top-4 left-4 z-40 w-9 h-9 rounded-xl bg-sidebar flex items-center justify-center shadow-md"
-            aria-label="Open navigation"
-          >
-            <Menu className="w-4 h-4 text-sidebar-foreground" />
-          </button>
-        </SheetTrigger>
         <SheetContent
           side="left"
           className="p-0 w-64 border-0"
@@ -154,13 +157,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Sidebar onClose={() => setMobileOpen(false)} />
         </SheetContent>
-      </Sheet>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-y-auto">
-        <div className="md:hidden h-16" aria-hidden="true" />
-        {children}
-      </main>
+        {/* Main content */}
+        <main className="flex-1 overflow-y-auto">
+          {/* Mobile top bar */}
+          <div className="md:hidden sticky top-0 z-30 flex items-center gap-3 h-14 px-4 border-b border-border bg-background">
+            <SheetTrigger asChild>
+              <button
+                className="w-9 h-9 -ml-1.5 rounded-xl flex items-center justify-center shrink-0 text-foreground hover:bg-muted transition-colors"
+                aria-label="Open navigation"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            </SheetTrigger>
+            {mobileTitle && (
+              <h1 className="text-base font-semibold text-foreground truncate">
+                {mobileTitle}
+              </h1>
+            )}
+          </div>
+          {children}
+        </main>
+      </Sheet>
     </div>
   );
 }
