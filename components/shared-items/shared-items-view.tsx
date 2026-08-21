@@ -6,16 +6,25 @@ import { SHARED_ITEM_CATEGORIES, type SharedItemCategory } from "@/lib/types";
 import type { SharedItem, Household } from "@/lib/types";
 import { CategoryFilter } from "@/components/shared/category-filter";
 import { Input } from "@/components/ui/input";
-import { Package, Home, Search } from "lucide-react";
+import { Package, Home, Search, Trees, Hammer, Blocks, Scissors, ChefHat } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+const CATEGORY_ICONS: Record<SharedItemCategory, typeof Package> = {
+  Yard: Trees,
+  "Home Improvement": Hammer,
+  Toys: Blocks,
+  Craft: Scissors,
+  Kitchen: ChefHat,
+};
+
 function ItemCard({ item, household }: { item: SharedItem; household: Household }) {
+  const CategoryIcon = CATEGORY_ICONS[item.category] ?? Package;
   return (
     <article className="bg-card border border-border rounded-xl p-3 shadow-sm hover:border-primary/30 hover:shadow-md transition-all">
       <div className="flex items-start gap-3">
         {/* Small thumbnail, secondary to the content */}
-        <div className="relative w-14 h-14 rounded-lg bg-muted overflow-hidden shrink-0">
+        <div className="relative w-14 h-14 rounded-lg bg-secondary overflow-hidden shrink-0">
           {item.photos.length > 0 ? (
             <Image
               src={item.photos[0]}
@@ -26,7 +35,7 @@ function ItemCard({ item, household }: { item: SharedItem; household: Household 
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <Package className="w-5 h-5 text-muted-foreground/30" />
+              <CategoryIcon className="w-6 h-6 text-secondary-foreground/50" />
             </div>
           )}
           {item.photos.length > 1 && (
