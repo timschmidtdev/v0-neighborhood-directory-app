@@ -9,56 +9,50 @@ import { Input } from "@/components/ui/input";
 import { Package, Home, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
 
 function ItemCard({ item, household }: { item: SharedItem; household: Household }) {
-  const [imgIdx, setImgIdx] = useState(0);
   return (
-    <article className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-      {/* Photo gallery */}
-      {item.photos.length > 0 ? (
-        <div className="relative aspect-video bg-muted">
-          <Image
-            src={item.photos[imgIdx]}
-            alt={item.title}
-            fill
-            className="object-cover"
-            unoptimized
-          />
-          {item.photos.length > 1 && (
-            <div className="absolute bottom-2 right-2 flex gap-1">
-              {item.photos.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setImgIdx(i)}
-                  className={cn("w-2 h-2 rounded-full transition-colors", i === imgIdx ? "bg-white" : "bg-white/50")}
-                  aria-label={`View photo ${i + 1}`}
-                />
-              ))}
+    <article className="bg-card border border-border rounded-xl p-3 shadow-sm hover:border-primary/30 hover:shadow-md transition-all">
+      <div className="flex items-start gap-3">
+        {/* Small thumbnail, secondary to the content */}
+        <div className="relative w-14 h-14 rounded-lg bg-muted overflow-hidden shrink-0">
+          {item.photos.length > 0 ? (
+            <Image
+              src={item.photos[0]}
+              alt=""
+              fill
+              className="object-cover"
+              unoptimized
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <Package className="w-5 h-5 text-muted-foreground/30" />
             </div>
           )}
+          {item.photos.length > 1 && (
+            <span className="absolute bottom-0.5 right-0.5 bg-black/60 text-white text-[10px] leading-none px-1 py-0.5 rounded-full">
+              +{item.photos.length - 1}
+            </span>
+          )}
         </div>
-      ) : (
-        <div className="aspect-video bg-muted flex items-center justify-center">
-          <Package className="w-10 h-10 text-muted-foreground/30" />
-        </div>
-      )}
 
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <h3 className="font-semibold text-foreground">{item.title}</h3>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground shrink-0">
-            {item.category}
-          </span>
+        {/* Content is the primary focus of the card */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-semibold text-foreground text-sm leading-snug text-balance">{item.title}</h3>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary text-secondary-foreground shrink-0">
+              {item.category}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground leading-snug line-clamp-1 mt-0.5">{item.description}</p>
+          <Link
+            href={`/household/${household.id}`}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5"
+          >
+            <Home className="w-3 h-3" />
+            {household.address}
+          </Link>
         </div>
-        <p className="text-sm text-muted-foreground leading-relaxed mb-3">{item.description}</p>
-        <Link
-          href={`/household/${household.id}`}
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
-        >
-          <Home className="w-3.5 h-3.5" />
-          {household.address}
-        </Link>
       </div>
     </article>
   );
@@ -118,7 +112,7 @@ export function SharedItemsView() {
           {hasFilters && <p className="text-sm mt-1">Try adjusting your search or category</p>}
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {allItems.map(({ item, household }) => (
             <ItemCard key={item.id} item={item} household={household} />
           ))}
