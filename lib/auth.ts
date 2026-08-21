@@ -44,5 +44,5 @@ export const auth = betterAuth({
 
   baseURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   secret: process.env.BETTER_AUTH_SECRET || "dev-secret-change-in-production",
-  trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"],
+  trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000", "https://yayneighbors.app", "https://yayneighbors.com", "https://www.yayneighbors.com"],
 });
