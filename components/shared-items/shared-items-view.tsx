@@ -20,18 +20,21 @@ const CATEGORY_ICONS: Record<SharedItemCategory, typeof Package> = {
 
 function ItemCard({ item, household }: { item: SharedItem; household: Household }) {
   const CategoryIcon = CATEGORY_ICONS[item.category] ?? Package;
+  const [imageFailed, setImageFailed] = useState(false);
+  const hasPhoto = item.photos.length > 0 && !imageFailed;
   return (
     <article className="bg-card border border-border rounded-xl p-3 shadow-sm hover:border-primary/30 hover:shadow-md transition-all">
       <div className="flex items-start gap-3">
         {/* Small thumbnail, secondary to the content */}
         <div className="relative w-14 h-14 rounded-lg bg-secondary overflow-hidden shrink-0">
-          {item.photos.length > 0 ? (
+          {hasPhoto ? (
             <Image
               src={item.photos[0]}
               alt=""
               fill
               className="object-cover"
               unoptimized
+              onError={() => setImageFailed(true)}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
