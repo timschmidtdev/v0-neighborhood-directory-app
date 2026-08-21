@@ -14,14 +14,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Directory — Neighborhood",
+  title: "Yay Neighbors",
   description:
     "A private directory for our neighborhood — households, shared items, recommendations, and recipes.",
   manifest: "/manifest.json",
   themeColor: "#b85b3a",
   appleWebApp: {
     capable: true,
-    title: "Directory",
+    title: "Yay Neighbors",
     statusBarStyle: "default",
   },
   icons: {
