@@ -96,10 +96,13 @@ export function RecipesView() {
 
   return (
     <div className="max-w-5xl mx-auto p-6">
-      <div className="mb-6">
+      <div className="mb-6 hidden md:block">
         <h1 className="text-2xl font-bold text-foreground">Recipes</h1>
         <p className="text-muted-foreground mt-1">Dishes and drinks shared by your neighbors</p>
       </div>
+      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+        Dishes and drinks shared by your neighbors
+      </p>
 
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

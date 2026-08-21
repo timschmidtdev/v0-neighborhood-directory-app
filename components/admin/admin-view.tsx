@@ -110,7 +110,7 @@ export function AdminView() {
   return (
     <div className="max-w-3xl mx-auto p-6">
       {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-6 hidden md:flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
           <ShieldCheck className="w-5 h-5 text-primary" />
         </div>
@@ -119,6 +119,9 @@ export function AdminView() {
           <p className="text-muted-foreground text-sm">Manage neighborhood invites</p>
         </div>
       </div>
+      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+        Manage neighborhood invites
+      </p>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">

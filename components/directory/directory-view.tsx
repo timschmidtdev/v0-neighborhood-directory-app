@@ -23,12 +23,15 @@ export function DirectoryView() {
   return (
     <div className="max-w-4xl mx-auto p-6">
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-6 hidden md:block">
         <h1 className="text-2xl font-bold text-foreground">Neighborhood Directory</h1>
         <p className="text-muted-foreground mt-1">
           {households.length} households in Rustic Lodge
         </p>
       </div>
+      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+        {households.length} households in Rustic Lodge
+      </p>
 
       {/* Search */}
       <div className="relative mb-6">
