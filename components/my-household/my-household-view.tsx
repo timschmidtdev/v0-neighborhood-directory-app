@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useData } from "@/lib/data-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
@@ -12,10 +12,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhotoUpload } from "@/components/shared/photo-upload";
-import { Pencil, Trash2, Plus, Check, X as XIcon } from "lucide-react";
+import { Pencil, Trash2, Plus, Check, X as XIcon, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { formatPhoneNumber, formatPhoneDisplay, formatPhoneAsYouType } from "@/lib/phone";
+import { getCollectionPid, getYardWasteSeason, getCollectionAlert, type YardWasteSeason, type CollectionAlert } from "@/app/actions/collection";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -420,6 +421,104 @@ function AddRecipeForm({ hid, onDone }: { hid: string; onDone: () => void }) {
   );
 }
 
+// ─── Garbage & Recycling ─────────────────────────────────────────────────────
+
+function GarbageRecyclingCard({ address }: { address: string }) {
+  // undefined = loading, null = resolved but unavailable, T = resolved with data
+  const [pid, setPid] = useState<string | null | undefined>(undefined);
+  const [yardWaste, setYardWaste] = useState<YardWasteSeason | null | undefined>(undefined);
+  const [alert, setAlert] = useState<CollectionAlert | null | undefined>(undefined);
+
+  // PID depends on address: reset and re-fetch when address changes, ignore stale responses
+  useEffect(() => {
+    let ignore = false;
+    setPid(undefined);
+    getCollectionPid(address)
+      .then((result) => { if (!ignore) setPid(result); })
+      .catch(() => { if (!ignore) setPid(null); });
+    return () => { ignore = true; };
+  }, [address]);
+
+  // Yard waste season and alert are address-independent; fetch once on mount
+  useEffect(() => {
+    getYardWasteSeason()
+      .then(setYardWaste)
+      .catch(() => setYardWaste(null));
+    getCollectionAlert()
+      .then(setAlert)
+      .catch(() => setAlert(null));
+  }, []);
+
+  const scheduleUrl = pid
+    ? `https://apps.ci.minneapolis.mn.us/RecyclingFinderApp/RecyclingRpt.aspx?AppID=RecycleFinderApp&APN=${pid}`
+    : "https://apps.ci.minneapolis.mn.us/AddressPortalApp/Search?AppID=RecycleFinderApp";
+
+  const fmtDate = (s: string) => {
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+
+  return (
+    <section className="bg-card border border-border rounded-2xl p-5 mb-5 shadow-sm">
+      <h2 className="font-semibold text-foreground mb-3">Collection Schedule</h2>
+
+      {/* Holiday delay alert — null and undefined are both falsy, so this only renders on a real alert */}
+      {alert && (
+        <div className="flex gap-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2.5 mb-3 text-sm text-amber-800 dark:text-amber-300">
+          <span className="shrink-0">⚠️</span>
+          <span>{alert.headline}</span>
+        </div>
+      )}
+
+      {/* Primary CTA */}
+      {pid === undefined ? (
+        <div className="flex items-center justify-between w-full rounded-xl border border-border px-4 py-3 text-sm font-medium text-muted-foreground">
+          <span>Is recycling this week?</span>
+          <Skeleton className="h-4 w-24" />
+        </div>
+      ) : (
+        <a
+          href={scheduleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-between w-full rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+        >
+          <span>Is recycling this week?</span>
+          <ExternalLink className="w-4 h-4 shrink-0" />
+        </a>
+      )}
+
+      {/* Yard waste season — secondary info */}
+      <div className="mt-3 text-xs text-muted-foreground">
+        {yardWaste === undefined ? (
+          <Skeleton className="h-3.5 w-48" />
+        ) : yardWaste ? (
+          <>
+            Yard waste season: {fmtDate(yardWaste.start)} – {fmtDate(yardWaste.end)}&ensp;·&ensp;
+            <a
+              href="https://www.minneapolismn.gov/resident-services/garbage-recycling-cleanup/yard-waste/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline inline-flex items-center gap-0.5"
+            >
+              details <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          </>
+        ) : (
+          <a
+            href="https://www.minneapolismn.gov/resident-services/garbage-recycling-cleanup/yard-waste/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline inline-flex items-center gap-0.5"
+          >
+            Yard waste schedule <ExternalLink className="w-2.5 h-2.5" />
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // ─── Main View ────────────────────────────────────────────────────────────────
 
 export function MyHouseholdView() {
@@ -510,6 +609,11 @@ export function MyHouseholdView() {
           </dl>
         )}
       </section>
+
+      {/* Garbage & Recycling */}
+      {!editingBasic && household.address && (
+        <GarbageRecyclingCard address={household.address} />
+      )}
 
       {/* People */}
       <section className="mb-5">
