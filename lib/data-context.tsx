@@ -13,6 +13,7 @@ import * as dataActions from "@/app/actions/data";
 
 interface DataContextValue {
   households: Household[];
+  isLoadingHouseholds: boolean;
   currentHouseholdId: string;
   canEdit: (householdId: string) => boolean;
   getHousehold: (id: string) => Household | undefined;
@@ -40,9 +41,13 @@ const DataContext = createContext<DataContextValue | null>(null);
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [households, setHouseholds] = useState<Household[]>([]);
+  const [isLoadingHouseholds, setIsLoadingHouseholds] = useState(true);
 
   useEffect(() => {
-    dataActions.listHouseholds().then(setHouseholds);
+    dataActions.listHouseholds()
+      .then((data) => setHouseholds(data))
+      .catch(() => {})
+      .finally(() => setIsLoadingHouseholds(false));
   }, []);
 
   // Use || so an empty string (pre-onboarding user) also falls through to "".
@@ -161,6 +166,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     <DataContext.Provider
       value={{
         households,
+        isLoadingHouseholds,
         currentHouseholdId,
         canEdit,
         getHousehold,

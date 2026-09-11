@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useData } from "@/lib/data-context";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RECOMMENDATION_CATEGORIES, type RecommendationCategory } from "@/lib/types";
 import type { Recommendation, Household } from "@/lib/types";
 import { CategoryFilter } from "@/components/shared/category-filter";
@@ -46,7 +47,7 @@ function RecommendationCard({ rec, household }: { rec: Recommendation; household
 }
 
 export function RecommendationsView() {
-  const { households } = useData();
+  const { households, isLoadingHouseholds } = useData();
   const [category, setCategory] = useState<RecommendationCategory | null>(null);
   const [query, setQuery] = useState("");
 
@@ -94,7 +95,23 @@ export function RecommendationsView() {
         />
       </div>
 
-      {allRecs.length === 0 ? (
+      {isLoadingHouseholds ? (
+        <div className="flex flex-col gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+              <div className="flex items-start gap-3">
+                <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="h-3 w-1/4 mt-1" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : allRecs.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Star className="w-8 h-8 mx-auto mb-3 opacity-40" />
           <p className="font-medium">{hasFilters ? "No recommendations match your search" : "No recommendations yet"}</p>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useData } from "@/lib/data-context";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RECIPE_CATEGORIES, type RecipeCategory } from "@/lib/types";
 import type { Recipe, Household } from "@/lib/types";
 import { CategoryFilter } from "@/components/shared/category-filter";
@@ -73,7 +74,7 @@ function RecipeCard({ recipe, household }: { recipe: Recipe; household: Househol
 }
 
 export function RecipesView() {
-  const { households } = useData();
+  const { households, isLoadingHouseholds } = useData();
   const [category, setCategory] = useState<RecipeCategory | null>(null);
   const [query, setQuery] = useState("");
 
@@ -122,7 +123,20 @@ export function RecipesView() {
         />
       </div>
 
-      {allRecipes.length === 0 ? (
+      {isLoadingHouseholds ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+              <Skeleton className="h-40 w-full rounded-none" />
+              <div className="p-5 space-y-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+                <Skeleton className="h-3 w-1/2 mt-2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : allRecipes.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <ChefHat className="w-8 h-8 mx-auto mb-3 opacity-40" />
           <p className="font-medium">{hasFilters ? "No recipes match your search" : "No recipes yet"}</p>
