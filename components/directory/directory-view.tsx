@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useData } from "@/lib/data-context";
 import { HouseholdCard } from "./household-card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
 
 export function DirectoryView() {
-  const { households } = useData();
+  const { households, isLoadingHouseholds } = useData();
   const [query, setQuery] = useState("");
 
   const filtered = households.filter((h) => {
@@ -45,7 +46,23 @@ export function DirectoryView() {
       </div>
 
       {/* Results */}
-      {filtered.length === 0 ? (
+      {isLoadingHouseholds ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+                <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
+              </div>
+              <Skeleton className="h-3 w-3/4 mb-2" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Search className="w-8 h-8 mx-auto mb-3 opacity-40" />
           <p className="font-medium">No households found</p>

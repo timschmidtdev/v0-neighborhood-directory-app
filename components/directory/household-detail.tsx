@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Phone, StickyNote, Mail, Smartphone, ArrowLeft, Package, Star, ChefHat } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPhoneDisplay, digitsOnly } from "@/lib/phone";
@@ -21,9 +22,39 @@ function CategoryBadge({ label, className }: { label: string; className?: string
 }
 
 export function HouseholdDetail({ householdId }: HouseholdDetailProps) {
-  const { getHousehold, currentHouseholdId } = useData();
+  const { getHousehold, currentHouseholdId, isLoadingHouseholds } = useData();
   const { user } = useAuth();
   const household = getHousehold(householdId);
+
+  if (isLoadingHouseholds) {
+    return (
+      <div className="max-w-3xl mx-auto p-6">
+        <Skeleton className="h-4 w-32 mb-5" />
+        <div className="bg-card rounded-2xl border border-border p-6 mb-5 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-7 w-1/2" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+            <Skeleton className="w-14 h-14 rounded-2xl shrink-0" />
+          </div>
+        </div>
+        <Skeleton className="h-4 w-20 mb-3" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="bg-card rounded-xl border border-border p-4 flex items-start gap-3">
+              <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+              <div className="flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (!household) {
     return (

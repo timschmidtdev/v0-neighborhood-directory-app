@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useData } from "@/lib/data-context";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import {
   SHARED_ITEM_CATEGORIES, RECOMMENDATION_CATEGORIES, RECIPE_CATEGORIES,
@@ -423,7 +424,7 @@ function AddRecipeForm({ hid, onDone }: { hid: string; onDone: () => void }) {
 
 export function MyHouseholdView() {
   const { user } = useAuth();
-  const { getHousehold, updateHousehold, currentHouseholdId, canEdit } = useData();
+  const { getHousehold, updateHousehold, currentHouseholdId, canEdit, isLoadingHouseholds } = useData();
   const hid = user?.householdId ?? currentHouseholdId;
   const household = getHousehold(hid);
   const editable = canEdit(hid);
@@ -435,6 +436,33 @@ export function MyHouseholdView() {
   const [addingItem, setAddingItem] = useState(false);
   const [addingRec, setAddingRec] = useState(false);
   const [addingRecipe, setAddingRecipe] = useState(false);
+
+  if (isLoadingHouseholds) {
+    return (
+      <div className="max-w-3xl mx-auto p-6">
+        <div className="mb-6 hidden md:block space-y-2">
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-5 mb-5 shadow-sm space-y-3">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
+        <div className="mb-5 space-y-2">
+          <Skeleton className="h-4 w-20 mb-3" />
+          {[1, 2].map((i) => (
+            <div key={i} className="bg-card rounded-xl border border-border p-4 flex items-start justify-between gap-3">
+              <div className="space-y-1.5 flex-1">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (!household) return <div className="p-6 text-muted-foreground">Household not found.</div>;
 
