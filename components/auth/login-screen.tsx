@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth, isIosStandalone } from "@/lib/auth-context";
+import { AuthHeader } from "@/components/auth/auth-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Home, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export function LoginScreen() {
   const { loginWithEmail, signUpWithEmail, loginWithGoogle } = useAuth();
@@ -43,16 +44,9 @@ export function LoginScreen() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary mb-4">
-            <Home className="w-8 h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Directory</h1>
-          <p className="text-muted-foreground mt-1">Your neighborhood, connected</p>
-        </div>
+        <AuthHeader />
 
         <div className="bg-card rounded-2xl border border-border p-8 shadow-sm">
-          {/* Mode tabs */}
           <div className="flex rounded-lg bg-muted p-1 mb-6">
             <button
               type="button"

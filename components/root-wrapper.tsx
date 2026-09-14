@@ -15,10 +15,12 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { step } = useAuth();
   const pathname = usePathname();
 
-  if (pathname === "/forgot-password") return <ForgotPasswordScreen />;
-  if (pathname === "/reset-password") return <ResetPasswordScreen />;
+  if (step === "login") {
+    if (pathname === "/forgot-password") return <ForgotPasswordScreen />;
+    if (pathname === "/reset-password") return <ResetPasswordScreen />;
+    return <LoginScreen />;
+  }
 
-  if (step === "login") return <LoginScreen />;
   if (step === "onboarding") return <OnboardingScreen />;
   return (
     <>
