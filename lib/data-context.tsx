@@ -44,11 +44,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [isLoadingHouseholds, setIsLoadingHouseholds] = useState(true);
 
   useEffect(() => {
+    if (!user) {
+      setHouseholds([]);
+      setIsLoadingHouseholds(false);
+      return;
+    }
+    let stale = false;
+    setIsLoadingHouseholds(true);
     dataActions.listHouseholds()
-      .then((data) => setHouseholds(data))
+      .then((data) => { if (!stale) setHouseholds(data); })
       .catch(() => {})
-      .finally(() => setIsLoadingHouseholds(false));
-  }, []);
+      .finally(() => { if (!stale) setIsLoadingHouseholds(false); });
+    return () => { stale = true; };
+  }, [user?.id]);
 
   // Use || so an empty string (pre-onboarding user) also falls through to "".
   // canEdit("") always returns false, which is correct for an unauthenticated/

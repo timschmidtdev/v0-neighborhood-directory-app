@@ -29,7 +29,8 @@ export function ForgotPasswordScreen() {
       } else {
         setSubmitted(true);
       }
-    } catch {
+    } catch (err) {
+      console.error("requestPasswordReset threw unexpectedly:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);

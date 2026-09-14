@@ -22,6 +22,7 @@ export function ResetPasswordScreen() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md">
+          <AuthHeader />
           <div className="bg-card rounded-2xl border border-border p-8 shadow-sm text-center space-y-4">
             <p className="text-destructive font-medium">Invalid or expired reset link.</p>
             <Link href="/forgot-password" className="text-sm text-primary hover:underline">
@@ -56,7 +57,8 @@ export function ResetPasswordScreen() {
       } else {
         setDone(true);
       }
-    } catch {
+    } catch (err) {
+      console.error("resetPassword threw unexpectedly:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
@@ -76,12 +78,9 @@ export function ResetPasswordScreen() {
               <p className="text-sm text-muted-foreground">
                 Your password has been updated. You can now sign in with your new password.
               </p>
-              <Link
-                href="/"
-                className="block text-center h-11 leading-[2.75rem] text-base font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-              >
-                Sign in
-              </Link>
+              <Button asChild className="w-full h-11 text-base font-medium">
+                <Link href="/">Sign in</Link>
+              </Button>
             </div>
           ) : (
             <>
@@ -96,7 +95,7 @@ export function ResetPasswordScreen() {
                     type="password"
                     placeholder="••••••••"
                     value={password}
-                    onChange={(e) => { setPassword(e.target.value); setError(""); }}
+                    onChange={(e) => { setPassword(e.target.value); if (error === "Passwords don't match.") setError(""); }}
                     autoFocus
                   />
                 </div>
@@ -109,7 +108,7 @@ export function ResetPasswordScreen() {
                     type="password"
                     placeholder="••••••••"
                     value={confirm}
-                    onChange={(e) => { setConfirm(e.target.value); setError(""); }}
+                    onChange={(e) => { setConfirm(e.target.value); if (e.target.value === password) setError(""); }}
                   />
                 </div>
                 {error && <p className="text-sm text-destructive">{error}</p>}

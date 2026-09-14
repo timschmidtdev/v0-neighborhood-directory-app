@@ -17,8 +17,14 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      await sendPasswordResetEmail(user.email, url);
+      try {
+        await sendPasswordResetEmail(user.email, url);
+      } catch (err) {
+        console.error("Password reset email failed:", err);
+        throw err;
+      }
     },
   },
 

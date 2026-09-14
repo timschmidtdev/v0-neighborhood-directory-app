@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   description:
     "A private directory for our neighborhood — households, shared items, recommendations, and recipes.",
   manifest: "/manifest.json",
-  themeColor: "#b85b3a",
   appleWebApp: {
     capable: true,
     title: "Yay Neighbors",
