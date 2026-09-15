@@ -3,7 +3,7 @@
   <rect width="512" height="512" fill="#b85b3a" rx="115"/>
   <!-- Lucide id-card icon: white, centered, ~60% of canvas (307px in 24-unit space scaled to canvas) -->
   <!-- transform: scale=12.79, translate to center the 24×20 content area -->
-  <g transform="translate(102.4, 133) scale(12.79)"
+  <g transform="translate(102.4, 115.31) scale(12.79)"
      fill="none"
      stroke="white"
      stroke-width="1.5"

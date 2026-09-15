@@ -4,7 +4,7 @@
   <!-- Same id-card icon but scaled to ~50% of canvas (256px), keeping content well inside the
        Android adaptive icon safe zone (center 80% = 409px). 256px << 409px — fully safe. -->
   <!-- scale=10.67, offset=128 to center the 24-unit viewBox on a 512px canvas -->
-  <g transform="translate(128, 160) scale(10.67)"
+  <g transform="translate(128, 138.667) scale(10.6667)"
      fill="none"
      stroke="white"
      stroke-width="1.5"
