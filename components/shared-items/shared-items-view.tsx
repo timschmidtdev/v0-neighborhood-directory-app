@@ -5,9 +5,9 @@ import { useData } from "@/lib/data-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SHARED_ITEM_CATEGORIES, type SharedItemCategory } from "@/lib/types";
 import type { SharedItem, Household } from "@/lib/types";
-import { CategoryFilter } from "@/components/shared/category-filter";
-import { Input } from "@/components/ui/input";
-import { Package, Home, Search, Trees, Hammer, Blocks, Scissors, ChefHat } from "lucide-react";
+import { SearchFilterHeader } from "@/components/shared/search-filter-header";
+import { sortByTitle } from "@/lib/sort-records";
+import { Package, Home, Trees, Hammer, Blocks, Scissors, ChefHat } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -76,9 +76,12 @@ export function SharedItemsView() {
   const [category, setCategory] = useState<SharedItemCategory | null>(null);
   const [query, setQuery] = useState("");
 
-  const allItems = households.flatMap((h) =>
-    h.sharedItems.map((item) => ({ item, household: h }))
-  ).filter(({ item, household }) => {
+  const sortedItems = sortByTitle(
+    households.flatMap((h) => h.sharedItems.map((item) => ({ item, household: h }))),
+    ({ item }) => item.title
+  );
+
+  const allItems = sortedItems.filter(({ item, household }) => {
     if (category && item.category !== category) return false;
     if (query) {
       const q = query.toLowerCase();
@@ -95,31 +98,19 @@ export function SharedItemsView() {
 
   return (
     <div className="max-w-5xl mx-auto p-6">
-      <div className="mb-6 hidden md:block">
-        <h1 className="text-2xl font-bold text-foreground">Shared Items</h1>
-        <p className="text-muted-foreground mt-1">Things neighbors are lending or giving away</p>
-      </div>
       <p className="text-sm text-muted-foreground mb-4 md:hidden">
         Things neighbors are lending or giving away
       </p>
 
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by title, description, or address..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 h-11"
-        />
-      </div>
-
-      <div className="mb-6">
-        <CategoryFilter
-          categories={SHARED_ITEM_CATEGORIES}
-          selected={category}
-          onSelect={setCategory}
-        />
-      </div>
+      <SearchFilterHeader
+        title="Shared Items"
+        searchQuery={query}
+        onSearchChange={setQuery}
+        searchPlaceholder="Search by title, description, or address..."
+        filterOptions={SHARED_ITEM_CATEGORIES}
+        filterValue={category}
+        onFilterChange={setCategory}
+      />
 
       {isLoadingHouseholds ? (
         <div className="grid gap-2.5 sm:grid-cols-2">
