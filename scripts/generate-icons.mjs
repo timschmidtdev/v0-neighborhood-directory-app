@@ -18,6 +18,7 @@ mkdirSync(join(root, "public", "icons"), { recursive: true });
 
 const brand = join(__dirname, "icon-brand.svg");
 const maskable = join(__dirname, "icon-maskable.svg");
+const favicon = join(__dirname, "icon-favicon.svg");
 
 console.log("Generating PWA icons…");
 render(brand, join(root, "public", "icons", "icon-192.png"), 192);
@@ -25,5 +26,5 @@ render(brand, join(root, "public", "icons", "icon-512.png"), 512);
 render(maskable, join(root, "public", "icons", "icon-192-maskable.png"), 192);
 render(maskable, join(root, "public", "icons", "icon-512-maskable.png"), 512);
 render(brand, join(root, "public", "apple-touch-icon.png"), 180);
-render(brand, join(root, "public", "favicon.png"), 48);
+render(favicon, join(root, "public", "favicon.png"), 48);
 console.log("Done.");
