@@ -28,9 +28,6 @@ export function HouseholdCard({ household }: HouseholdCardProps) {
               <span>{household.address}</span>
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 text-primary font-bold text-sm">
-            {household.people[0]?.name.charAt(0) ?? "?"}
-          </div>
         </div>
 
         {/* People */}
