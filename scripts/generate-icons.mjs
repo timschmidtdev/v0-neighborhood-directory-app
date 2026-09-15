@@ -25,4 +25,5 @@ render(brand, join(root, "public", "icons", "icon-512.png"), 512);
 render(maskable, join(root, "public", "icons", "icon-192-maskable.png"), 192);
 render(maskable, join(root, "public", "icons", "icon-512-maskable.png"), 512);
 render(brand, join(root, "public", "apple-touch-icon.png"), 180);
+render(brand, join(root, "public", "favicon.png"), 48);
 console.log("Done.");
