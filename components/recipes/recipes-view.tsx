@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "@/lib/data-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RECIPE_CATEGORIES, type RecipeCategory } from "@/lib/types";
 import type { Recipe, Household } from "@/lib/types";
-import { CategoryFilter } from "@/components/shared/category-filter";
-import { Input } from "@/components/ui/input";
-import { ChefHat, Home, List, Search } from "lucide-react";
+import { SearchFilterHeader } from "@/components/shared/search-filter-header";
+import { sortAlphabetically } from "@/lib/sort";
+import { ChefHat, Home, List } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -78,9 +78,14 @@ export function RecipesView() {
   const [category, setCategory] = useState<RecipeCategory | null>(null);
   const [query, setQuery] = useState("");
 
-  const allRecipes = households.flatMap((h) =>
-    h.recipes.map((recipe) => ({ recipe, household: h }))
-  ).filter(({ recipe }) => {
+  const sortedRecipes = useMemo(
+    () => sortAlphabetically(
+      households.flatMap((h) => h.recipes.map((recipe) => ({ recipe, household: h }))),
+      ({ recipe }) => recipe.title
+    ),
+    [households]
+  );
+  const allRecipes = sortedRecipes.filter(({ recipe }) => {
     if (category && recipe.category !== category) return false;
     if (query) {
       const q = query.toLowerCase();
@@ -97,31 +102,18 @@ export function RecipesView() {
 
   return (
     <div className="max-w-5xl mx-auto p-6">
-      <div className="mb-6 hidden md:block">
-        <h1 className="text-2xl font-bold text-foreground">Recipes</h1>
-        <p className="text-muted-foreground mt-1">Dishes and drinks shared by your neighbors</p>
-      </div>
-      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+      <SearchFilterHeader
+        title="Recipes"
+        searchPlaceholder="Search recipes..."
+        onSearch={setQuery}
+        filterOptions={RECIPE_CATEGORIES}
+        activeFilter={category}
+        onFilterChange={setCategory}
+      />
+
+      <p className="text-sm text-muted-foreground mb-6 -mt-2">
         Dishes and drinks shared by your neighbors
       </p>
-
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by title or ingredient..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 h-11"
-        />
-      </div>
-
-      <div className="mb-6">
-        <CategoryFilter
-          categories={RECIPE_CATEGORIES}
-          selected={category}
-          onSelect={setCategory}
-        />
-      </div>
 
       {isLoadingHouseholds ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -139,8 +131,10 @@ export function RecipesView() {
       ) : allRecipes.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <ChefHat className="w-8 h-8 mx-auto mb-3 opacity-40" />
-          <p className="font-medium">{hasFilters ? "No recipes match your search" : "No recipes yet"}</p>
-          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or category</p>}
+          <p className="font-medium">
+            {hasFilters ? "No recipes match your search" : "No recipes yet"}
+          </p>
+          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or filter</p>}
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

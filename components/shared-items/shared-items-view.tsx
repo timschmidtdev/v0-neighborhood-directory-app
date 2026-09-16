@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "@/lib/data-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SHARED_ITEM_CATEGORIES, type SharedItemCategory } from "@/lib/types";
 import type { SharedItem, Household } from "@/lib/types";
-import { CategoryFilter } from "@/components/shared/category-filter";
-import { Input } from "@/components/ui/input";
-import { Package, Home, Search, Trees, Hammer, Blocks, Scissors, ChefHat } from "lucide-react";
+import { SearchFilterHeader } from "@/components/shared/search-filter-header";
+import { sortAlphabetically } from "@/lib/sort";
+import { Package, Home, Trees, Hammer, Blocks, Scissors, ChefHat } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -76,9 +76,14 @@ export function SharedItemsView() {
   const [category, setCategory] = useState<SharedItemCategory | null>(null);
   const [query, setQuery] = useState("");
 
-  const allItems = households.flatMap((h) =>
-    h.sharedItems.map((item) => ({ item, household: h }))
-  ).filter(({ item, household }) => {
+  const sortedItems = useMemo(
+    () => sortAlphabetically(
+      households.flatMap((h) => h.sharedItems.map((item) => ({ item, household: h }))),
+      ({ item }) => item.title
+    ),
+    [households]
+  );
+  const allItems = sortedItems.filter(({ item, household }) => {
     if (category && item.category !== category) return false;
     if (query) {
       const q = query.toLowerCase();
@@ -95,31 +100,18 @@ export function SharedItemsView() {
 
   return (
     <div className="max-w-5xl mx-auto p-6">
-      <div className="mb-6 hidden md:block">
-        <h1 className="text-2xl font-bold text-foreground">Shared Items</h1>
-        <p className="text-muted-foreground mt-1">Things neighbors are lending or giving away</p>
-      </div>
-      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+      <SearchFilterHeader
+        title="Shared Items"
+        searchPlaceholder="Search shared items..."
+        onSearch={setQuery}
+        filterOptions={SHARED_ITEM_CATEGORIES}
+        activeFilter={category}
+        onFilterChange={setCategory}
+      />
+
+      <p className="text-sm text-muted-foreground mb-6 -mt-2">
         Things neighbors are lending or giving away
       </p>
-
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by title, description, or address..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 h-11"
-        />
-      </div>
-
-      <div className="mb-6">
-        <CategoryFilter
-          categories={SHARED_ITEM_CATEGORIES}
-          selected={category}
-          onSelect={setCategory}
-        />
-      </div>
 
       {isLoadingHouseholds ? (
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -139,8 +131,10 @@ export function SharedItemsView() {
       ) : allItems.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Package className="w-8 h-8 mx-auto mb-3 opacity-40" />
-          <p className="font-medium">{hasFilters ? "No items match your search" : "No shared items yet"}</p>
-          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or category</p>}
+          <p className="font-medium">
+            {hasFilters ? "No items match your search" : "No shared items yet"}
+          </p>
+          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or filter</p>}
         </div>
       ) : (
         <div className="grid gap-2.5 sm:grid-cols-2">
