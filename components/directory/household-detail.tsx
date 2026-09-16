@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Phone, StickyNote, Mail, Smartphone, ArrowLeft, Package, Star, ChefHat } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { householdFamilyName } from "@/lib/household";
 import { formatPhoneDisplay, digitsOnly } from "@/lib/phone";
 
 interface HouseholdDetailProps {
@@ -66,9 +67,7 @@ export function HouseholdDetail({ householdId }: HouseholdDetailProps) {
   }
 
   const isOwn = user?.householdId === householdId || householdId === currentHouseholdId;
-  const familyName = household.people.length > 0
-    ? household.people.map((p) => p.name.split(" ").pop()).filter((v, i, a) => a.indexOf(v) === i).join(" & ") + " Family"
-    : "Household";
+  const familyName = householdFamilyName(household);
 
   return (
     <div className="max-w-3xl mx-auto p-6">
