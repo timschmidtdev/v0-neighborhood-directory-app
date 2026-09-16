@@ -4,15 +4,14 @@ import Link from "next/link";
 import type { Household } from "@/lib/types";
 import { MapPin, Phone, Users, StickyNote } from "lucide-react";
 import { formatPhoneDisplay } from "@/lib/phone";
+import { householdFamilyName } from "@/lib/household";
 
 interface HouseholdCardProps {
   household: Household;
 }
 
 export function HouseholdCard({ household }: HouseholdCardProps) {
-  const familyName = household.people.length > 0
-    ? household.people.map((p) => p.name.split(" ").pop()).filter((v, i, a) => a.indexOf(v) === i).join(" & ") + " Family"
-    : "Household";
+  const familyName = householdFamilyName(household);
 
   return (
     <Link href={`/household/${household.id}`} className="group block">

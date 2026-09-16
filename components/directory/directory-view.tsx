@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useData } from "@/lib/data-context";
 import { HouseholdCard } from "./household-card";
+import { ExportButton } from "./export-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
@@ -34,15 +35,18 @@ export function DirectoryView() {
         {households.length} households in Rustic Lodge
       </p>
 
-      {/* Search */}
-      <div className="relative mb-6">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by name or street address..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 h-11"
-        />
+      {/* Search + Export */}
+      <div className="flex gap-2 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by name or street address..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="pl-10 h-11"
+          />
+        </div>
+        <ExportButton />
       </div>
 
       {/* Results */}
