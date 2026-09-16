@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "@/lib/data-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RECOMMENDATION_CATEGORIES, type RecommendationCategory } from "@/lib/types";
 import type { Recommendation, Household } from "@/lib/types";
-import { CategoryFilter } from "@/components/shared/category-filter";
-import { Input } from "@/components/ui/input";
-import { Star, Home, Wrench, UtensilsCrossed, Hammer, Search, Sprout } from "lucide-react";
+import { SearchFilterHeader } from "@/components/shared/search-filter-header";
+import { sortAlphabetically } from "@/lib/sort";
+import { Star, Home, Wrench, UtensilsCrossed, Hammer, Sprout } from "lucide-react";
 import Link from "next/link";
 
 const CATEGORY_ICONS: Record<RecommendationCategory, React.ElementType> = {
@@ -51,9 +51,14 @@ export function RecommendationsView() {
   const [category, setCategory] = useState<RecommendationCategory | null>(null);
   const [query, setQuery] = useState("");
 
-  const allRecs = households.flatMap((h) =>
-    h.recommendations.map((rec) => ({ rec, household: h }))
-  ).filter(({ rec }) => {
+  const sortedRecs = useMemo(
+    () => sortAlphabetically(
+      households.flatMap((h) => h.recommendations.map((rec) => ({ rec, household: h }))),
+      ({ rec }) => rec.name
+    ),
+    [households]
+  );
+  const allRecs = sortedRecs.filter(({ rec }) => {
     if (category && rec.category !== category) return false;
     if (query) {
       const q = query.toLowerCase();
@@ -69,31 +74,18 @@ export function RecommendationsView() {
 
   return (
     <div className="max-w-3xl mx-auto p-6">
-      <div className="mb-6 hidden md:block">
-        <h1 className="text-2xl font-bold text-foreground">Recommendations</h1>
-        <p className="text-muted-foreground mt-1">Trusted services and spots from your neighbors</p>
-      </div>
-      <p className="text-sm text-muted-foreground mb-4 md:hidden">
+      <SearchFilterHeader
+        title="Recommendations"
+        searchPlaceholder="Search recommendations..."
+        onSearch={setQuery}
+        filterOptions={RECOMMENDATION_CATEGORIES}
+        activeFilter={category}
+        onFilterChange={setCategory}
+      />
+
+      <p className="text-sm text-muted-foreground mb-6 -mt-2">
         Trusted services and spots from your neighbors
       </p>
-
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by name or description..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 h-11"
-        />
-      </div>
-
-      <div className="mb-6">
-        <CategoryFilter
-          categories={RECOMMENDATION_CATEGORIES}
-          selected={category}
-          onSelect={setCategory}
-        />
-      </div>
 
       {isLoadingHouseholds ? (
         <div className="flex flex-col gap-4">
@@ -114,8 +106,10 @@ export function RecommendationsView() {
       ) : allRecs.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Star className="w-8 h-8 mx-auto mb-3 opacity-40" />
-          <p className="font-medium">{hasFilters ? "No recommendations match your search" : "No recommendations yet"}</p>
-          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or category</p>}
+          <p className="font-medium">
+            {hasFilters ? "No recommendations match your search" : "No recommendations yet"}
+          </p>
+          {hasFilters && <p className="text-sm mt-1">Try adjusting your search or filter</p>}
         </div>
       ) : (
         <div className="flex flex-col gap-4">
