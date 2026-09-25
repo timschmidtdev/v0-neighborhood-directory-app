@@ -83,7 +83,7 @@ export function RecommendationsView() {
         onFilterChange={setCategory}
       />
 
-      <p className="text-sm text-muted-foreground mb-6 -mt-2">
+      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
         Trusted services and spots from your neighbors
       </p>
 

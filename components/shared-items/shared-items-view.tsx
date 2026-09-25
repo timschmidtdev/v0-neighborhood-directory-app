@@ -109,7 +109,7 @@ export function SharedItemsView() {
         onFilterChange={setCategory}
       />
 
-      <p className="text-sm text-muted-foreground mb-6 -mt-2">
+      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
         Things neighbors are lending or giving away
       </p>
 

@@ -111,7 +111,7 @@ export function RecipesView() {
         onFilterChange={setCategory}
       />
 
-      <p className="text-sm text-muted-foreground mb-6 -mt-2">
+      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
         Dishes and drinks shared by your neighbors
       </p>
 

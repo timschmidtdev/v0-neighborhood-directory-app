@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { MobileHeaderProvider, useMobileHeader } from "@/lib/mobile-header-context";
 import {
   Home,
   BookOpen,
@@ -136,49 +137,73 @@ const MOBILE_TITLES: Record<string, string> = {
   "/admin": "Admin",
 };
 
+function MobileTopBar({
+  mobileTitle,
+}: {
+  mobileTitle: string | undefined;
+}) {
+  const mobileHeader = useMobileHeader();
+  const isSearchExpanded = mobileHeader?.isSearchExpanded ?? false;
+
+  return (
+    <div className="md:hidden sticky top-0 z-30 flex items-center gap-2 h-14 px-4 border-b border-border bg-background">
+      {!isSearchExpanded && (
+        <SheetTrigger asChild>
+          <button
+            className="w-9 h-9 -ml-1.5 rounded-xl flex items-center justify-center shrink-0 text-foreground hover:bg-muted transition-colors"
+            aria-label="Open navigation"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        </SheetTrigger>
+      )}
+      {mobileTitle && !isSearchExpanded && (
+        <h1 className="text-base font-semibold text-foreground truncate mr-auto">
+          {mobileTitle}
+        </h1>
+      )}
+      {/* Page headers (SearchFilterHeader) portal their search/filter/action controls here */}
+      <div
+        ref={(el) => mobileHeader?.setContainer(el)}
+        className={cn(
+          "flex items-center gap-1",
+          isSearchExpanded && "flex-1",
+        )}
+      />
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const mobileTitle = MOBILE_TITLES[pathname];
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
-      {/* Desktop sidebar */}
-      <div className="hidden md:flex w-60 shrink-0 flex-col border-r border-border">
-        <Sidebar />
+    <MobileHeaderProvider>
+      <div className="flex h-screen bg-background overflow-hidden">
+        {/* Desktop sidebar */}
+        <div className="hidden md:flex w-60 shrink-0 flex-col border-r border-border">
+          <Sidebar />
+        </div>
+
+        {/* Mobile sidebar */}
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetContent
+            side="left"
+            className="p-0 w-64 border-0"
+            aria-describedby={undefined}
+          >
+            <Sidebar onClose={() => setMobileOpen(false)} />
+          </SheetContent>
+
+          {/* Main content */}
+          <main className="flex-1 overflow-y-auto">
+            <MobileTopBar mobileTitle={mobileTitle} />
+            {children}
+          </main>
+        </Sheet>
       </div>
-
-      {/* Mobile sidebar */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent
-          side="left"
-          className="p-0 w-64 border-0"
-          aria-describedby={undefined}
-        >
-          <Sidebar onClose={() => setMobileOpen(false)} />
-        </SheetContent>
-
-        {/* Main content */}
-        <main className="flex-1 overflow-y-auto">
-          {/* Mobile top bar */}
-          <div className="md:hidden sticky top-0 z-30 flex items-center gap-3 h-14 px-4 border-b border-border bg-background">
-            <SheetTrigger asChild>
-              <button
-                className="w-9 h-9 -ml-1.5 rounded-xl flex items-center justify-center shrink-0 text-foreground hover:bg-muted transition-colors"
-                aria-label="Open navigation"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-            </SheetTrigger>
-            {mobileTitle && (
-              <h1 className="text-base font-semibold text-foreground truncate">
-                {mobileTitle}
-              </h1>
-            )}
-          </div>
-          {children}
-        </main>
-      </Sheet>
-    </div>
+    </MobileHeaderProvider>
   );
 }
