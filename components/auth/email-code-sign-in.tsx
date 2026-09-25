@@ -7,6 +7,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 
+const PENDING_KEY = "signin-code-pending";
+const PENDING_TTL_MS = 10 * 60 * 1000; // matches the server-side code expiry
+
+// iOS suspends/reloads an installed PWA while the user is in Mail, wiping React state.
+// Remember that a code is pending so the app reopens on the code-entry screen.
+export function readPendingCode(): { email: string } | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    const { email, sentAt } = JSON.parse(raw) as { email: string; sentAt: number };
+    if (!email || Date.now() - sentAt > PENDING_TTL_MS) {
+      localStorage.removeItem(PENDING_KEY);
+      return null;
+    }
+    return { email };
+  } catch {
+    return null;
+  }
+}
+
+function writePendingCode(email: string) {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify({ email, sentAt: Date.now() })); } catch {}
+}
+
+function clearPendingCode() {
+  try { localStorage.removeItem(PENDING_KEY); } catch {}
+}
+
 // Email-code sign-in. Works inside an installed iOS PWA because nothing leaves the app origin.
 export function EmailCodeSignIn({
   email,
@@ -18,7 +46,9 @@ export function EmailCodeSignIn({
   onBack: () => void;
 }) {
   const { sendSignInCode, verifySignInCode } = useAuth();
-  const [step, setStep] = useState<"email" | "verify">("email");
+  const [step, setStep] = useState<"email" | "verify">(() =>
+    email && readPendingCode()?.email === email ? "verify" : "email",
+  );
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,6 +63,7 @@ export function EmailCodeSignIn({
       setError("Couldn't send a code. Please try again.");
       return;
     }
+    writePendingCode(email);
     setCode("");
     setStep("verify");
   };
@@ -43,7 +74,8 @@ export function EmailCodeSignIn({
     setLoading(true);
     setError("");
     const ok = await verifySignInCode(email, code);
-    if (!ok) setError("That code is incorrect or has expired.");
+    if (ok) clearPendingCode();
+    else setError("That code is incorrect or has expired.");
     setLoading(false);
   };
 
@@ -116,7 +148,7 @@ export function EmailCodeSignIn({
           )}
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => { clearPendingCode(); onBack(); }}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
             Back to sign in
