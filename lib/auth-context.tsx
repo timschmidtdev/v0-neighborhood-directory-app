@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useMemo } from "react";
 import { Loader2 } from "lucide-react";
-import { useSession, signIn, signOut, signUp } from "@/lib/auth-client";
+import { authClient, useSession, signIn, signOut, signUp } from "@/lib/auth-client";
 import type { User } from "./types";
 
 export type AuthStep = "login" | "onboarding" | "authenticated";
@@ -13,6 +13,8 @@ interface AuthContextValue {
   loginWithEmail: (email: string, password: string) => Promise<boolean>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<boolean>;
   loginWithGoogle: () => void;
+  sendSignInCode: (email: string) => Promise<boolean>;
+  verifySignInCode: (email: string, otp: string) => Promise<boolean>;
   logout: () => void;
   // Stubs — admin-view.tsx was rewritten in 6c.1 and no longer uses these
   pendingSignups: never[];
@@ -72,6 +74,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const sendSignInCode = async (email: string): Promise<boolean> => {
+    try {
+      const result = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+      return !result.error;
+    } catch {
+      return false;
+    }
+  };
+
+  const verifySignInCode = async (email: string, otp: string): Promise<boolean> => {
+    try {
+      const result = await signIn.emailOtp({ email, otp });
+      return !result.error;
+    } catch {
+      return false;
+    }
+  };
+
   // iOS PWA: OAuth redirects escape the WebApp container into Safari (breaking the session); popup also blocked.
   const loginWithGoogle = () => {
     const callbackURL = typeof window !== "undefined" ? window.location.href : "/";
@@ -99,6 +119,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loginWithEmail,
         signUpWithEmail,
         loginWithGoogle,
+        sendSignInCode,
+        verifySignInCode,
         logout,
         pendingSignups: [],
         approveSignup: () => {},

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth, isIosStandalone } from "@/lib/auth-context";
 import { AuthHeader } from "@/components/auth/auth-header";
+import { EmailCodeSignIn } from "@/components/auth/email-code-sign-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
@@ -19,6 +20,7 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [useCode, setUseCode] = useState(false);
 
   const clearError = () => setError("");
 
@@ -40,6 +42,10 @@ export function LoginScreen() {
     setMode(next);
     setError("");
   };
+
+  if (useCode) {
+    return <EmailCodeSignIn email={email} onEmailChange={setEmail} onBack={() => setUseCode(false)} />;
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -149,10 +155,18 @@ export function LoginScreen() {
             </Button>
           </form>
 
+          {mode === "signin" && (
+            <button
+              type="button"
+              onClick={() => { setError(""); setUseCode(true); }}
+              className="block mx-auto mt-4 text-sm text-primary hover:underline"
+            >
+              Email me a sign-in code instead
+            </button>
+          )}
           {isIosStandalone && (
             <p className="text-center text-xs text-muted-foreground mt-4">
-              Previously signed in with Google? Open this site in Safari to sign in with Google,
-              then return here.
+              Signed up with Google? Use &ldquo;Email me a sign-in code&rdquo; above &mdash; no password needed.
             </p>
           )}
           <p className="text-center text-xs text-muted-foreground mt-6">
