@@ -2,7 +2,9 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/db";
 import { baUsers, baSessions, baAccounts, baVerifications } from "@/db/schema";
-import { sendPasswordResetEmail } from "@/lib/email";
+import { emailOTP } from "better-auth/plugins";
+import { waitUntil } from "@vercel/functions";
+import { sendPasswordResetEmail, sendSignInCodeEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -35,6 +37,21 @@ export const auth = betterAuth({
     },
   },
 
+  plugins: [
+    // Code-based sign-in for existing accounts. Works inside an installed iOS PWA because
+    // nothing leaves the app origin (Google OAuth redirects escape into Safari's cookie jar).
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 600,
+      allowedAttempts: 3,
+      disableSignUp: true,
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        if (type !== "sign-in") return;
+        await sendSignInCodeEmail(email, otp);
+      },
+    }),
+  ],
+
   // Expose householdId and isAdmin on the session user object
   user: {
     additionalFields: {
@@ -50,6 +67,12 @@ export const auth = betterAuth({
         input: false,
       },
     },
+  },
+
+  // Send emails after the response so registered and unknown addresses respond equally fast
+  // (otherwise latency reveals which emails have accounts).
+  advanced: {
+    backgroundTasks: { handler: waitUntil },
   },
 
   baseURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
