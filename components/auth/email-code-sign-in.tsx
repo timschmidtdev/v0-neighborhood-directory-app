@@ -2,38 +2,11 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { readPendingCode, writePendingCode, clearPendingCode } from "@/lib/sign-in-code";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
-
-const PENDING_KEY = "signin-code-pending";
-const PENDING_TTL_MS = 10 * 60 * 1000; // matches the server-side code expiry
-
-// iOS suspends/reloads an installed PWA while the user is in Mail, wiping React state.
-// Remember that a code is pending so the app reopens on the code-entry screen.
-export function readPendingCode(): { email: string } | null {
-  try {
-    const raw = localStorage.getItem(PENDING_KEY);
-    if (!raw) return null;
-    const { email, sentAt } = JSON.parse(raw) as { email: string; sentAt: number };
-    if (!email || Date.now() - sentAt > PENDING_TTL_MS) {
-      localStorage.removeItem(PENDING_KEY);
-      return null;
-    }
-    return { email };
-  } catch {
-    return null;
-  }
-}
-
-function writePendingCode(email: string) {
-  try { localStorage.setItem(PENDING_KEY, JSON.stringify({ email, sentAt: Date.now() })); } catch {}
-}
-
-function clearPendingCode() {
-  try { localStorage.removeItem(PENDING_KEY); } catch {}
-}
 
 // Email-code sign-in. Works inside an installed iOS PWA because nothing leaves the app origin.
 export function EmailCodeSignIn({

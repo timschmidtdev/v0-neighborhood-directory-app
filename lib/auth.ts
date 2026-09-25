@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { baUsers, baSessions, baAccounts, baVerifications } from "@/db/schema";
 import { emailOTP } from "better-auth/plugins";
 import { waitUntil } from "@vercel/functions";
+import { SIGN_IN_CODE_TTL_SECONDS } from "@/lib/sign-in-code";
 import { sendPasswordResetEmail, sendSignInCodeEmail } from "@/lib/email";
 
 export const auth = betterAuth({
@@ -42,7 +43,7 @@ export const auth = betterAuth({
     // nothing leaves the app origin (Google OAuth redirects escape into Safari's cookie jar).
     emailOTP({
       otpLength: 6,
-      expiresIn: 600,
+      expiresIn: SIGN_IN_CODE_TTL_SECONDS,
       allowedAttempts: 3,
       disableSignUp: true,
       sendVerificationOTP: async ({ email, otp, type }) => {
