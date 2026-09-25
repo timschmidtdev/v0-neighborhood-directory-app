@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { isIosStandalone } from "@/lib/auth-context";
+import { getIsIosStandalone } from "@/hooks/use-is-ios-standalone";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -35,7 +35,7 @@ function recordVisit(): string[] {
 }
 
 function computeShouldShow(dates: string[]): boolean {
-  if (window.matchMedia("(display-mode: standalone)").matches || isIosStandalone) {
+  if (window.matchMedia("(display-mode: standalone)").matches || getIsIosStandalone()) {
     return false;
   }
   if (localStorage.getItem(KEYS.installed)) return false;

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useAuth, isIosStandalone } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
+import { useIsIosStandalone } from "@/hooks/use-is-ios-standalone";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { EmailCodeSignIn } from "@/components/auth/email-code-sign-in";
 import { readPendingCode } from "@/lib/sign-in-code";
@@ -13,6 +14,7 @@ import { Loader2 } from "lucide-react";
 
 export function LoginScreen() {
   const { loginWithEmail, signUpWithEmail, loginWithGoogle } = useAuth();
+  const isIosStandalone = useIsIosStandalone();
   const searchParams = useSearchParams();
   const hasInvite = !!searchParams.get("token");
   const [mode, setMode] = useState<"signin" | "signup">(hasInvite ? "signup" : "signin");
@@ -73,8 +75,35 @@ export function LoginScreen() {
             </button>
           </div>
 
-          {/* Google — hidden when running as an installed iOS PWA; see auth-context.tsx for why */}
-          {!isIosStandalone && (
+          {/* Auth options: detection is client-only, so hold the slot until it is known. */}
+          {isIosStandalone === undefined && (
+            <div aria-hidden="true">
+              <div className="h-11 mb-4" />
+              <div className="h-4 my-4" />
+            </div>
+          )}
+
+          {/* Installed iOS PWA: Google is hidden (see use-is-ios-standalone.ts); the emailed code leads. */}
+          {isIosStandalone === true && mode === "signin" && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-11 text-base font-medium mb-4"
+                onClick={() => { setError(""); setUseCode(true); }}
+              >
+                Email me a sign-in code
+              </Button>
+
+              <div className="relative flex items-center gap-3 my-4">
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-xs text-muted-foreground">or use password</span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+            </>
+          )}
+
+          {isIosStandalone === false && (
             <>
               <Button
                 type="button"
@@ -158,7 +187,7 @@ export function LoginScreen() {
             </Button>
           </form>
 
-          {mode === "signin" && (
+          {mode === "signin" && isIosStandalone !== true && (
             <button
               type="button"
               onClick={() => { setError(""); setUseCode(true); }}
@@ -167,14 +196,11 @@ export function LoginScreen() {
               Email me a sign-in code instead
             </button>
           )}
-          {isIosStandalone && (
+          {isIosStandalone === true && mode === "signup" && (
             <p className="text-center text-xs text-muted-foreground mt-4">
-              Signed up with Google? Use &ldquo;Email me a sign-in code&rdquo; above &mdash; no password needed.
+              Signed up with Google? Sign in with an emailed code from the Sign In tab &mdash; no password needed.
             </p>
           )}
-          <p className="text-center text-xs text-muted-foreground mt-6">
-            By continuing you agree to our neighborhood directory guidelines.
-          </p>
         </div>
       </div>
     </div>

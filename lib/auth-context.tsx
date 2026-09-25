@@ -24,12 +24,6 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// True only when running as an installed iOS PWA (navigator.standalone is an Apple extension).
-// Computed once at module load; does not change at runtime.
-export const isIosStandalone =
-  typeof navigator !== "undefined" &&
-  (navigator as { standalone?: boolean }).standalone === true;
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession();
 
