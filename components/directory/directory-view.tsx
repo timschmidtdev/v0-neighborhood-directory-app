@@ -32,7 +32,7 @@ export function DirectoryView() {
         actions={<ExportButton />}
       />
 
-      <p className="text-sm text-muted-foreground mb-6 -mt-2">
+      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
         {households.length} household{households.length !== 1 ? "s" : ""} in Rustic Lodge
       </p>
 
