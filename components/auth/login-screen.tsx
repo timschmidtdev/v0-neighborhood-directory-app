@@ -201,9 +201,6 @@ export function LoginScreen() {
               Signed up with Google? Sign in with an emailed code from the Sign In tab &mdash; no password needed.
             </p>
           )}
-          <p className="text-center text-xs text-muted-foreground mt-6">
-            By continuing you agree to our neighborhood directory guidelines.
-          </p>
         </div>
       </div>
     </div>
