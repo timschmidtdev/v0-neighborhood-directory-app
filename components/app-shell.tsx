@@ -147,16 +147,14 @@ function MobileTopBar({
 
   return (
     <div className="md:hidden sticky top-0 z-30 flex items-center gap-2 h-14 px-4 border-b border-border bg-background">
-      {!isSearchExpanded && (
-        <SheetTrigger asChild>
-          <button
-            className="w-9 h-9 -ml-1.5 rounded-xl flex items-center justify-center shrink-0 text-foreground hover:bg-muted transition-colors"
-            aria-label="Open navigation"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        </SheetTrigger>
-      )}
+      <SheetTrigger asChild>
+        <button
+          className="w-9 h-9 -ml-1.5 rounded-xl flex items-center justify-center shrink-0 text-foreground hover:bg-muted transition-colors"
+          aria-label="Open navigation"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      </SheetTrigger>
       {mobileTitle && !isSearchExpanded && (
         <h1 className="text-base font-semibold text-foreground truncate mr-auto">
           {mobileTitle}
