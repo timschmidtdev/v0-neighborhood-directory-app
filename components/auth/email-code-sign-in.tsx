@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { readPendingCode, writePendingCode, clearPendingCode } from "@/lib/sign-in-code";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,9 @@ export function EmailCodeSignIn({
   onBack: () => void;
 }) {
   const { sendSignInCode, verifySignInCode } = useAuth();
-  const [step, setStep] = useState<"email" | "verify">("email");
+  const [step, setStep] = useState<"email" | "verify">(() =>
+    email && readPendingCode()?.email === email ? "verify" : "email",
+  );
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,6 +36,7 @@ export function EmailCodeSignIn({
       setError("Couldn't send a code. Please try again.");
       return;
     }
+    writePendingCode(email);
     setCode("");
     setStep("verify");
   };
@@ -43,7 +47,8 @@ export function EmailCodeSignIn({
     setLoading(true);
     setError("");
     const ok = await verifySignInCode(email, code);
-    if (!ok) setError("That code is incorrect or has expired.");
+    if (ok) clearPendingCode();
+    else setError("That code is incorrect or has expired.");
     setLoading(false);
   };
 
@@ -116,7 +121,7 @@ export function EmailCodeSignIn({
           )}
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => { clearPendingCode(); onBack(); }}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
             Back to sign in

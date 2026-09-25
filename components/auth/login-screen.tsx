@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth, isIosStandalone } from "@/lib/auth-context";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { EmailCodeSignIn } from "@/components/auth/email-code-sign-in";
+import { readPendingCode } from "@/lib/sign-in-code";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
@@ -16,11 +17,13 @@ export function LoginScreen() {
   const hasInvite = !!searchParams.get("token");
   const [mode, setMode] = useState<"signin" | "signup">(hasInvite ? "signup" : "signin");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  // Resume the code screen if the PWA was reloaded while the user fetched their code from Mail.
+  const [pending] = useState(readPendingCode);
+  const [email, setEmail] = useState(pending?.email ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [useCode, setUseCode] = useState(false);
+  const [useCode, setUseCode] = useState(!!pending);
 
   const clearError = () => setError("");
 
