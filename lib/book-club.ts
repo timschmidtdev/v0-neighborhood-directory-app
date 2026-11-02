@@ -1,4 +1,4 @@
-import type { BookClubMeeting } from "./types";
+import type { BookClubMeeting, Household } from "./types";
 
 // The neighborhood is in Minneapolis; render and parse all meeting times in Central time.
 export const BOOK_CLUB_TIME_ZONE = "America/Chicago";
@@ -134,3 +134,6 @@ export function validateMeeting(m: MeetingFields): MeetingFields {
   if (m.hostHouseholdId !== null && typeof m.hostHouseholdId !== "string") throw new Error("Invalid host");
   return { ...m, bookTitle: m.bookTitle.trim(), bookAuthor: m.bookAuthor.trim() };
 }
+
+/** A household's host/contact name: its first listed resident (undefined if none). */
+export const contactName = (h: Household): string | undefined => h.people[0]?.name;
