@@ -107,11 +107,8 @@ export function SharedItemsView() {
         filterOptions={SHARED_ITEM_CATEGORIES}
         activeFilter={category}
         onFilterChange={setCategory}
+        description="Things neighbors are lending or giving away"
       />
-
-      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
-        Things neighbors are lending or giving away
-      </p>
 
       {isLoadingHouseholds ? (
         <div className="grid gap-2.5 sm:grid-cols-2">

@@ -24,17 +24,14 @@ export function DirectoryView() {
   const hasQuery = !!query;
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <div className="max-w-5xl mx-auto p-6">
       <SearchFilterHeader
         title="Neighborhood Directory"
         searchPlaceholder="Search households..."
         onSearch={setQuery}
         actions={<ExportButton />}
+        description={`${households.length} household${households.length !== 1 ? "s" : ""} in Rustic Lodge`}
       />
-
-      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
-        {households.length} household{households.length !== 1 ? "s" : ""} in Rustic Lodge
-      </p>
 
       {isLoadingHouseholds ? (
         <div className="grid gap-4 sm:grid-cols-2">

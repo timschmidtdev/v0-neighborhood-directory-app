@@ -6,6 +6,7 @@ import {
   sharedItems as ST,
   recommendations as RT,
   recipes as RCT,
+  bookClubMeetings as BCT,
 } from "@/db/schema";
 import type { Repository } from "./repository";
 import type {
@@ -14,6 +15,7 @@ import type {
   SharedItem,
   Recommendation,
   Recipe,
+  BookClubMeeting,
   SharedItemCategory,
   RecommendationCategory,
   RecipeCategory,
@@ -34,6 +36,7 @@ export class DrizzleRepository implements Repository {
       address: h.address,
       phone: h.phone,
       notes: h.notes,
+      bookClubMember: h.bookClubMember,
       people: pRows
         .filter((p) => p.householdId === h.id)
         .map((p) => ({
@@ -89,10 +92,62 @@ export class DrizzleRepository implements Repository {
 
   async patchHousehold(
     id: string,
-    data: Partial<Pick<Household, "address" | "phone" | "notes">>,
+    data: Partial<Pick<Household, "address" | "phone" | "notes" | "bookClubMember">>,
   ): Promise<Household[]> {
     await db.update(HT).set(data).where(eq(HT.id, id));
     return this.fetchAll();
+  }
+
+  // ── Book Club ──────────────────────────────────────────────────────────────
+
+  async isBookClubMember(householdId: string): Promise<boolean> {
+    const [row] = await db
+      .select({ member: HT.bookClubMember })
+      .from(HT)
+      .where(eq(HT.id, householdId));
+    return !!row?.member;
+  }
+
+  async listBookClubMeetings(): Promise<BookClubMeeting[]> {
+    const rows = await db.select().from(BCT);
+    return rows.map((m) => ({
+      id: m.id,
+      hostHouseholdId: m.hostHouseholdId,
+      startsAt: m.startsAt.toISOString(),
+      endsAt: m.endsAt.toISOString(),
+      bookTitle: m.bookTitle,
+      bookAuthor: m.bookAuthor,
+    }));
+  }
+
+  async createBookClubMeeting(data: Omit<BookClubMeeting, "id">): Promise<BookClubMeeting[]> {
+    await db.insert(BCT).values({
+      ...data,
+      startsAt: new Date(data.startsAt),
+      endsAt: new Date(data.endsAt),
+    });
+    return this.listBookClubMeetings();
+  }
+
+  async patchBookClubMeeting(
+    id: string,
+    data: Partial<Omit<BookClubMeeting, "id">>,
+  ): Promise<BookClubMeeting[]> {
+    const { startsAt, endsAt, ...rest } = data;
+    await db
+      .update(BCT)
+      .set({
+        ...rest,
+        ...(startsAt ? { startsAt: new Date(startsAt) } : {}),
+        ...(endsAt ? { endsAt: new Date(endsAt) } : {}),
+      })
+      .where(eq(BCT.id, id));
+    return this.listBookClubMeetings();
+  }
+
+  async removeBookClubMeeting(id: string): Promise<BookClubMeeting[]> {
+    await db.delete(BCT).where(eq(BCT.id, id));
+    return this.listBookClubMeetings();
   }
 
   // ── People ─────────────────────────────────────────────────────────────────

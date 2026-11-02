@@ -7,7 +7,10 @@ import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { MobileHeaderProvider, useMobileHeader } from "@/lib/mobile-header-context";
+import {
+  MobileHeaderProvider,
+  useMobileHeader,
+} from "@/lib/mobile-header-context";
 import {
   Home,
   BookOpen,
@@ -22,6 +25,7 @@ import {
 
 const NAV_ITEMS = [
   { href: "/", label: "Directory", icon: Home },
+  { href: "/book-club", label: "Book Club", icon: BookOpen },
   { href: "/shared-items", label: "Shared Items", icon: Package },
   { href: "/recommendations", label: "Recommendations", icon: Star },
   { href: "/recipes", label: "Recipes", icon: ChefHat },
@@ -133,15 +137,12 @@ const MOBILE_TITLES: Record<string, string> = {
   "/shared-items": "Shared Items",
   "/recommendations": "Recommendations",
   "/recipes": "Recipes",
+  "/book-club": "Book Club",
   "/my-household": "My Household",
   "/admin": "Admin",
 };
 
-function MobileTopBar({
-  mobileTitle,
-}: {
-  mobileTitle: string | undefined;
-}) {
+function MobileTopBar({ mobileTitle }: { mobileTitle: string | undefined }) {
   const mobileHeader = useMobileHeader();
   const isSearchExpanded = mobileHeader?.isSearchExpanded ?? false;
 
@@ -163,10 +164,7 @@ function MobileTopBar({
       {/* Page headers (SearchFilterHeader) portal their search/filter/action controls here */}
       <div
         ref={(el) => mobileHeader?.setContainer(el)}
-        className={cn(
-          "flex items-center gap-1",
-          isSearchExpanded && "flex-1",
-        )}
+        className={cn("flex items-center gap-1", isSearchExpanded && "flex-1")}
       />
     </div>
   );

@@ -7,6 +7,7 @@ export const households = pgTable("households", {
   address: text("address").notNull(),
   phone:   text("phone").notNull().default(""),
   notes:   text("notes").notNull().default(""),
+  bookClubMember: boolean("book_club_member").notNull().default(false),
 });
 
 export const people = pgTable("people", {
@@ -42,6 +43,15 @@ export const recipes = pgTable("recipes", {
   category:     text("category").notNull(),
   ingredients:  jsonb("ingredients").$type<string[]>().notNull().default([]),
   photo:        text("photo"),
+});
+
+export const bookClubMeetings = pgTable("book_club_meetings", {
+  id:              uuid("id").primaryKey().defaultRandom(),
+  hostHouseholdId: uuid("host_household_id").references(() => households.id, { onDelete: "set null" }),
+  startsAt:        timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt:          timestamp("ends_at", { withTimezone: true }).notNull(),
+  bookTitle:       text("book_title").notNull(),
+  bookAuthor:      text("book_author").notNull().default(""),
 });
 
 // ── Invite system ─────────────────────────────────────────────────────────────

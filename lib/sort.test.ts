@@ -29,7 +29,7 @@ describe("parseAddressNumber", () => {
 });
 
 function makeHousehold(id: string, address: string): Household {
-  return { id, address, phone: "", notes: "", people: [], sharedItems: [], recommendations: [], recipes: [] };
+  return { id, address, phone: "", notes: "", bookClubMember: false, people: [], sharedItems: [], recommendations: [], recipes: [] };
 }
 
 describe("sortHouseholds", () => {

@@ -12,22 +12,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhotoUpload } from "@/components/shared/photo-upload";
-import { Pencil, Trash2, Plus, Check, X as XIcon, ExternalLink } from "lucide-react";
+import { Pencil, Plus, Check, X as XIcon, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { formatPhoneNumber, formatPhoneDisplay, formatPhoneAsYouType } from "@/lib/phone";
 import { getCollectionPid, getYardWasteSeason, getCollectionAlert, type YardWasteSeason, type CollectionAlert } from "@/app/actions/collection";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { RowActions } from "@/components/shared/row-actions";
+import { PageHeader } from "@/components/shared/page-header";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -41,39 +32,6 @@ function SectionHeader({ title, onAdd, addLabel, editable }: { title: string; on
           {addLabel}
         </Button>
       )}
-    </div>
-  );
-}
-
-function RowActions({ onEdit, onDelete, editable, itemLabel }: { onEdit: () => void; onDelete: () => void; editable: boolean; itemLabel: string }) {
-  if (!editable) return null;
-  return (
-    <div className="flex items-center gap-1 shrink-0">
-      <Button variant="ghost" size="icon" className="w-7 h-7" onClick={onEdit} aria-label="Edit">
-        <Pencil className="w-3.5 h-3.5" />
-      </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="ghost" size="icon" className="w-7 h-7 text-destructive hover:text-destructive" aria-label="Delete">
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {itemLabel}?</AlertDialogTitle>
-            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={onDelete}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
@@ -538,7 +496,7 @@ export function MyHouseholdView() {
 
   if (isLoadingHouseholds) {
     return (
-      <div className="max-w-3xl mx-auto p-6">
+      <div className="max-w-5xl mx-auto p-6">
         <div className="mb-6 hidden md:block space-y-2">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="h-4 w-56" />
@@ -572,14 +530,8 @@ export function MyHouseholdView() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
-      <div className="mb-6 hidden md:block">
-        <h1 className="text-2xl font-bold text-foreground">My Household</h1>
-        <p className="text-muted-foreground mt-1">Manage your household profile</p>
-      </div>
-      <p className="text-sm text-muted-foreground mb-4 md:hidden">
-        Manage your household profile
-      </p>
+    <div className="max-w-5xl mx-auto p-6">
+      <PageHeader title="My Household" description="Manage your household profile" />
 
       {/* Basic Info */}
       <section className="bg-card border border-border rounded-2xl p-5 mb-5 shadow-sm">

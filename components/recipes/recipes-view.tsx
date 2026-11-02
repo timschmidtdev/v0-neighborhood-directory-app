@@ -109,11 +109,8 @@ export function RecipesView() {
         filterOptions={RECIPE_CATEGORIES}
         activeFilter={category}
         onFilterChange={setCategory}
+        description="Dishes and drinks shared by your neighbors"
       />
-
-      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
-        Dishes and drinks shared by your neighbors
-      </p>
 
       {isLoadingHouseholds ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

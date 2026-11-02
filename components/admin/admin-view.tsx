@@ -5,8 +5,10 @@ import { useAuth } from "@/lib/auth-context";
 import { useData } from "@/lib/data-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { PageHeader } from "@/components/shared/page-header";
 import {
-  ShieldCheck, Copy, Check, Link as LinkIcon, Loader2, UserPlus, Trash2,
+  ShieldCheck, Copy, Check, Link as LinkIcon, Loader2, UserPlus, Trash2, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
@@ -28,7 +30,7 @@ type Invite = {
 
 export function AdminView() {
   const { user } = useAuth();
-  const { households } = useData();
+  const { households, setBookClubMember } = useData();
   const [invitesList, setInvitesList] = useState<Invite[]>([]);
   const [selectedHousehold, setSelectedHousehold] = useState("");
   const [generatedUrl, setGeneratedUrl] = useState("");
@@ -38,6 +40,8 @@ export function AdminView() {
   const [isPending, startTransition] = useTransition();
   const [isPromoting, startPromoteTransition] = useTransition();
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [memberFilter, setMemberFilter] = useState<"all" | "members" | "non-members">("members");
 
   useEffect(() => {
     if (!user?.isAdmin) return;
@@ -104,38 +108,120 @@ export function AdminView() {
     });
   };
 
+  const memberCount = households.filter((h) => h.bookClubMember).length;
+  const visibleHouseholds = households.filter((h) => {
+    if (memberFilter === "members" && !h.bookClubMember) return false;
+    if (memberFilter === "non-members" && h.bookClubMember) return false;
+    const q = memberQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      h.address.toLowerCase().includes(q) ||
+      h.people.some((p) => p.name.toLowerCase().includes(q))
+    );
+  });
+
   const usedCount = invitesList.filter((i) => i.usedAt).length;
   const pendingCount = invitesList.filter((i) => !i.usedAt).length;
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
-      {/* Header */}
-      <div className="mb-6 hidden md:flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-          <ShieldCheck className="w-5 h-5 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
-          <p className="text-muted-foreground text-sm">Manage neighborhood invites</p>
-        </div>
-      </div>
-      <p className="text-sm text-muted-foreground mb-4 md:hidden">
-        Manage neighborhood invites
-      </p>
+    <div className="max-w-5xl mx-auto p-6">
+      <PageHeader
+        title="Admin Panel"
+        description="Manage book club members, admins and neighborhood invites"
+      />
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        {[
-          { label: "Total Invites", value: invitesList.length, color: "text-primary" },
-          { label: "Pending", value: pendingCount, color: "text-amber-600" },
-          { label: "Used", value: usedCount, color: "text-green-600" },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="bg-card border border-border rounded-xl p-4 text-center">
-            <p className={cn("text-2xl font-bold", color)}>{value}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+      {/* Book Club Members */}
+      <section className="bg-card border border-border rounded-xl p-6 mb-6">
+        <h2 className="text-base font-semibold text-foreground mb-1 flex items-center gap-2">
+          <BookOpen className="w-4 h-4" />
+          Book Club Members
+        </h2>
+        <p className="text-xs text-muted-foreground mb-4">
+          Each member household hosts its own meetings: members can create new meetings and edit or delete only the ones they host. Admins can edit any meeting.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3 mb-3">
+          <Input
+            placeholder="Search by address or name"
+            value={memberQuery}
+            onChange={(e) => setMemberQuery(e.target.value)}
+            className="flex-1"
+            aria-label="Search households"
+          />
+          <div className="flex gap-1.5 shrink-0" role="group" aria-label="Filter by membership">
+            {([
+              ["all", `All (${households.length})`],
+              ["members", `Members (${memberCount})`],
+              ["non-members", "Non-members"],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setMemberFilter(value)}
+                aria-pressed={memberFilter === value}
+                className={cn(
+                  "px-3 h-10 rounded-md border text-xs font-medium transition-colors",
+                  memberFilter === value
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background text-muted-foreground border-input hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+        <ul className="divide-y divide-border">
+          {visibleHouseholds.map((h) => (
+            <li key={h.id} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{h.address}</p>
+                {h.people[0]?.name && (
+                  <p className="text-xs text-muted-foreground truncate">{h.people.map((p) => p.name).join(", ")}</p>
+                )}
+              </div>
+              <Switch
+                checked={h.bookClubMember}
+                onCheckedChange={(checked) => setBookClubMember(h.id, checked)}
+                aria-label={`Book club member: ${h.address}`}
+              />
+            </li>
+          ))}
+        </ul>
+        {visibleHouseholds.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-4">
+            {memberFilter === "members" && !memberQuery.trim() && memberCount === 0
+              ? "No members yet. Switch to All to add some."
+              : "No households match"}
+          </p>
+        )}
+      </section>
+
+      {/* Promote to Admin */}
+      <section className="bg-card border border-border rounded-xl p-6 mb-6">
+        <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+          <UserPlus className="w-4 h-4" />
+          Promote User to Admin
+        </h2>
+        <div className="flex gap-3">
+          <Input
+            placeholder="User ID"
+            value={promoteEmail}
+            onChange={(e) => setPromoteEmail(e.target.value)}
+            className="flex-1"
+          />
+          <Button
+            variant="outline"
+            onClick={handlePromote}
+            disabled={isPromoting || !promoteEmail.trim()}
+          >
+            {isPromoting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+            Promote
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">
+          Enter the user's Better Auth ID (visible in the database).
+        </p>
+      </section>
 
       {/* Generate Invite */}
       <section className="bg-card border border-border rounded-xl p-6 mb-6">
@@ -179,8 +265,22 @@ export function AdminView() {
         )}
       </section>
 
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        {[
+          { label: "Total Invites", value: invitesList.length, color: "text-primary" },
+          { label: "Pending", value: pendingCount, color: "text-amber-600" },
+          { label: "Used", value: usedCount, color: "text-green-600" },
+        ].map(({ label, value, color }) => (
+          <div key={label} className="bg-card border border-border rounded-xl p-4 text-center">
+            <p className={cn("text-2xl font-bold", color)}>{value}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+          </div>
+        ))}
+      </div>
+
       {/* Invite History */}
-      <section className="mb-6">
+      <section>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
           Invite History ({invitesList.length})
         </h2>
@@ -262,33 +362,6 @@ export function AdminView() {
             </table>
           </div>
         )}
-      </section>
-
-      {/* Promote to Admin */}
-      <section className="bg-card border border-border rounded-xl p-6">
-        <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-          <UserPlus className="w-4 h-4" />
-          Promote User to Admin
-        </h2>
-        <div className="flex gap-3">
-          <Input
-            placeholder="User ID"
-            value={promoteEmail}
-            onChange={(e) => setPromoteEmail(e.target.value)}
-            className="flex-1"
-          />
-          <Button
-            variant="outline"
-            onClick={handlePromote}
-            disabled={isPromoting || !promoteEmail.trim()}
-          >
-            {isPromoting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            Promote
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          Enter the user's Better Auth ID (visible in the database).
-        </p>
       </section>
     </div>
   );

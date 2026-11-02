@@ -73,7 +73,7 @@ export function RecommendationsView() {
   const hasFilters = !!category || !!query;
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className="max-w-5xl mx-auto p-6">
       <SearchFilterHeader
         title="Recommendations"
         searchPlaceholder="Search recommendations..."
@@ -81,11 +81,8 @@ export function RecommendationsView() {
         filterOptions={RECOMMENDATION_CATEGORIES}
         activeFilter={category}
         onFilterChange={setCategory}
+        description="Trusted services and spots from your neighbors"
       />
-
-      <p className="text-sm text-muted-foreground mb-6 md:-mt-2">
-        Trusted services and spots from your neighbors
-      </p>
 
       {isLoadingHouseholds ? (
         <div className="flex flex-col gap-4">
