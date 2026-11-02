@@ -6,6 +6,7 @@ export const MOCK_HOUSEHOLDS: Household[] = [
     address: "42 Rustic Lodge",
     phone: "(555) 234-5678",
     notes: "Two dogs: Biscuit & Mochi. Kids: Emma (8), Jack (5).",
+    bookClubMember: true,
     people: [
       { id: "p1", name: "Sarah Chen", email: "sarah@rustic42.com", cell: "(555) 234-5679" },
       { id: "p2", name: "David Chen", email: "david@rustic42.com", cell: "(555) 234-5680" },
@@ -61,6 +62,7 @@ export const MOCK_HOUSEHOLDS: Household[] = [
     address: "17 Oak Lane",
     phone: "(555) 345-6789",
     notes: "Cat named Pepper. We travel often — happy to water plants in exchange!",
+    bookClubMember: false,
     people: [
       { id: "p3", name: "Marcus Williams", email: "marcus@oak17.com", cell: "(555) 345-6790" },
       { id: "p4", name: "Priya Williams", email: "priya@oak17.com", cell: "(555) 345-6791" },
@@ -117,6 +119,7 @@ export const MOCK_HOUSEHOLDS: Household[] = [
     address: "8 Birch Court",
     phone: "(555) 456-7890",
     notes: "Beehives in backyard — local honey available in season! Quiet hours after 9pm please.",
+    bookClubMember: true,
     people: [
       { id: "p5", name: "Linda Okafor", email: "linda@birch8.com", cell: "(555) 456-7891" },
     ],
@@ -171,6 +174,7 @@ export const MOCK_HOUSEHOLDS: Household[] = [
     address: "31 Elm Drive",
     phone: "(555) 567-8901",
     notes: "Three kids (ages 3, 7, 10). We have a backyard pool — neighbors welcome in summer!",
+    bookClubMember: false,
     people: [
       { id: "p6", name: "Tom Reyes", email: "tom@elm31.com", cell: "(555) 567-8902" },
       { id: "p7", name: "Angela Reyes", email: "angela@elm31.com", cell: "(555) 567-8903" },
@@ -221,6 +225,7 @@ export const MOCK_HOUSEHOLDS: Household[] = [
     address: "15 Willow Way",
     phone: "(555) 678-9012",
     notes: "Friendly corgi named Pretzel. We compost — happy to take your kitchen scraps!",
+    bookClubMember: false,
     people: [
       { id: "p9", name: "Jordan Park", email: "jordan@willow15.com", cell: "(555) 678-9013" },
       { id: "p10", name: "Sam Park", email: "sam@willow15.com", cell: "(555) 678-9014" },

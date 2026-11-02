@@ -45,11 +45,21 @@ export interface Recipe {
   photo?: string;
 }
 
+export interface BookClubMeeting {
+  id: string;
+  hostHouseholdId: string | null;
+  startsAt: string; // ISO 8601 instant
+  endsAt: string;   // ISO 8601 instant
+  bookTitle: string;
+  bookAuthor: string;
+}
+
 export interface Household {
   id: string;
   address: string;
   phone: string;
   notes: string;
+  bookClubMember: boolean;
   people: Person[];
   sharedItems: SharedItem[];
   recommendations: Recommendation[];

@@ -1,4 +1,4 @@
-import type { Household, Person, SharedItem, Recommendation, Recipe } from "./types";
+import type { Household, Person, SharedItem, Recommendation, Recipe, BookClubMeeting } from "./types";
 import { MOCK_HOUSEHOLDS } from "./mock-data";
 
 // ─── Interface ────────────────────────────────────────────────────────────────
@@ -13,8 +13,18 @@ export interface Repository {
   // Household metadata
   patchHousehold(
     id: string,
-    data: Partial<Pick<Household, "address" | "phone" | "notes">>,
+    data: Partial<Pick<Household, "address" | "phone" | "notes" | "bookClubMember">>,
   ): Promise<Household[]>;
+
+  // Book club (community-wide, not owned by a household)
+  isBookClubMember(householdId: string): Promise<boolean>;
+  listBookClubMeetings(): Promise<BookClubMeeting[]>;
+  createBookClubMeeting(data: Omit<BookClubMeeting, "id">): Promise<BookClubMeeting[]>;
+  patchBookClubMeeting(
+    id: string,
+    data: Partial<Omit<BookClubMeeting, "id">>,
+  ): Promise<BookClubMeeting[]>;
+  removeBookClubMeeting(id: string): Promise<BookClubMeeting[]>;
 
   // People
   createPerson(householdId: string, data: Omit<Person, "id">): Promise<Household[]>;
@@ -66,6 +76,7 @@ export interface Repository {
 
 export class MockRepository implements Repository {
   private households: Household[];
+  private meetings: BookClubMeeting[] = [];
   private nextId = 1000;
 
   constructor(seed: Household[] = MOCK_HOUSEHOLDS) {
@@ -95,12 +106,40 @@ export class MockRepository implements Repository {
 
   patchHousehold(
     id: string,
-    data: Partial<Pick<Household, "address" | "phone" | "notes">>,
+    data: Partial<Pick<Household, "address" | "phone" | "notes" | "bookClubMember">>,
   ): Promise<Household[]> {
     this.households = this.households.map((h) =>
       h.id === id ? { ...h, ...data } : h,
     );
     return Promise.resolve(this.snap());
+  }
+
+  // ── Book Club ──────────────────────────────────────────────────────────────
+
+  isBookClubMember(householdId: string): Promise<boolean> {
+    return Promise.resolve(!!this.households.find((h) => h.id === householdId)?.bookClubMember);
+  }
+
+  listBookClubMeetings(): Promise<BookClubMeeting[]> {
+    return Promise.resolve([...this.meetings]);
+  }
+
+  createBookClubMeeting(data: Omit<BookClubMeeting, "id">): Promise<BookClubMeeting[]> {
+    this.meetings = [...this.meetings, { ...data, id: this.uid() }];
+    return this.listBookClubMeetings();
+  }
+
+  patchBookClubMeeting(
+    id: string,
+    data: Partial<Omit<BookClubMeeting, "id">>,
+  ): Promise<BookClubMeeting[]> {
+    this.meetings = this.meetings.map((m) => (m.id === id ? { ...m, ...data } : m));
+    return this.listBookClubMeetings();
+  }
+
+  removeBookClubMeeting(id: string): Promise<BookClubMeeting[]> {
+    this.meetings = this.meetings.filter((m) => m.id !== id);
+    return this.listBookClubMeetings();
   }
 
   // ── People ─────────────────────────────────────────────────────────────────

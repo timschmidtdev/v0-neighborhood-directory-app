@@ -5,6 +5,7 @@ import {
   sharedItems,
   recommendations,
   recipes,
+  bookClubMeetings,
   baUsers,
 } from "./schema";
 import { MOCK_HOUSEHOLDS } from "../lib/mock-data";
@@ -12,10 +13,12 @@ import { MOCK_HOUSEHOLDS } from "../lib/mock-data";
 async function seed() {
   console.log("Seeding households…");
 
+  const seededIds: string[] = [];
+
   for (const h of MOCK_HOUSEHOLDS) {
     const [hRow] = await db
       .insert(households)
-      .values({ address: h.address, phone: h.phone, notes: h.notes })
+      .values({ address: h.address, phone: h.phone, notes: h.notes, bookClubMember: h.bookClubMember })
       .returning();
 
     if (h.people.length) {
@@ -65,8 +68,33 @@ async function seed() {
       );
     }
 
+    seededIds.push(hRow.id);
     console.log(`  ✓ ${h.address}`);
   }
+
+  // Meetings are seeded relative to today so "next" and "previous" always have content.
+  const DAY = 24 * 60 * 60 * 1000;
+  const evening = (offsetDays: number) => {
+    const start = new Date(Date.now() + offsetDays * DAY);
+    start.setUTCHours(23, 30, 0, 0); // 6:30 PM CDT / 5:30 PM CST
+    return { startsAt: start, endsAt: new Date(start.getTime() + 90 * 60 * 1000) };
+  };
+  const books = [
+    { offset: -90, title: "Remarkably Bright Creatures", author: "Shelby Van Pelt" },
+    { offset: -60, title: "The Covenant of Water", author: "Abraham Verghese" },
+    { offset: -30, title: "Lessons in Chemistry", author: "Bonnie Garmus" },
+    { offset: 14, title: "Tom Lake", author: "Ann Patchett" },
+    { offset: 45, title: "The Heaven & Earth Grocery Store", author: "James McBride" },
+  ];
+  console.log("Seeding book club meetings…");
+  await db.insert(bookClubMeetings).values(
+    books.map((b, i) => ({
+      hostHouseholdId: seededIds[i % seededIds.length],
+      bookTitle: b.title,
+      bookAuthor: b.author,
+      ...evening(b.offset),
+    }))
+  );
 
   // Bootstrap first admin user (idempotent)
   const adminEmail = process.env.ADMIN_EMAIL ?? "admin@rusticlodge.com";

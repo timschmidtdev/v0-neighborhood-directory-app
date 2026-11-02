@@ -22,6 +22,7 @@ interface SearchFilterHeaderProps<T extends string> {
   filterOptions?: readonly T[];
   activeFilter?: T | null;
   onFilterChange?: (filter: T | null) => void;
+  description?: React.ReactNode;
   actions?: React.ReactNode;
 }
 
@@ -32,6 +33,7 @@ export function SearchFilterHeader<T extends string>({
   filterOptions,
   activeFilter,
   onFilterChange,
+  description,
   actions,
 }: SearchFilterHeaderProps<T>) {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -173,8 +175,9 @@ export function SearchFilterHeader<T extends string>({
     <>
       {mobileControls}
 
-      {/* Desktop row — title + controls together, unchanged from before */}
-      <div className="hidden md:flex items-center gap-2 mb-6 min-h-[44px]">
+      {/* Desktop row — title + controls together. Same geometry as PageHeader so
+          titles and descriptions line up across pages. */}
+      <div className="hidden md:flex items-center gap-2 min-h-[44px]">
         {!isSearchExpanded && (
           <h1 className="text-2xl font-bold text-foreground flex-1 truncate">
             {title}
@@ -184,6 +187,7 @@ export function SearchFilterHeader<T extends string>({
         {filterDropdown}
         {actions}
       </div>
+      {description && <p className="text-sm text-muted-foreground mb-6">{description}</p>}
     </>
   );
 }
