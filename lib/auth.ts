@@ -7,6 +7,17 @@ import { waitUntil } from "@vercel/functions";
 import { SIGN_IN_CODE_TTL_SECONDS } from "@/lib/sign-in-code";
 import { sendPasswordResetEmail, sendSignInCodeEmail } from "@/lib/email";
 
+const staticTrustedOrigins = [
+  process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+  "https://yayneighbors.app",
+  "https://yayneighbors.com",
+  "https://www.yayneighbors.com",
+];
+
+// Matches any Vercel preview URL for this project + team (any branch/hash).
+const V0_PREVIEW_ORIGIN_PATTERN =
+  /^https:\/\/v0-neighborhood-directory-app-git-.+-craft-camp\.vercel\.app$/;
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -78,5 +89,14 @@ export const auth = betterAuth({
 
   baseURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   secret: process.env.BETTER_AUTH_SECRET || "dev-secret-change-in-production",
-  trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000", "https://yayneighbors.app", "https://yayneighbors.com", "https://www.yayneighbors.com"],
+  trustedOrigins: async (request) => {
+    const origin = request?.headers.get("origin") ?? "";
+    if (
+      process.env.VERCEL_ENV !== "production" &&
+      V0_PREVIEW_ORIGIN_PATTERN.test(origin)
+    ) {
+      return [...staticTrustedOrigins, origin];
+    }
+    return staticTrustedOrigins;
+  },
 });
