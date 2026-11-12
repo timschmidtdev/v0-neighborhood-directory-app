@@ -12,7 +12,7 @@ interface AuthContextValue {
   user: User | null;
   loginWithEmail: (email: string, password: string) => Promise<boolean>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<boolean>;
-  loginWithGoogle: () => void;
+  loginWithGoogle: () => Promise<boolean>;
   sendSignInCode: (email: string) => Promise<boolean>;
   verifySignInCode: (email: string, otp: string) => Promise<boolean>;
   logout: () => void;
@@ -87,9 +87,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   // iOS PWA: OAuth redirects escape the WebApp container into Safari (breaking the session); popup also blocked.
-  const loginWithGoogle = () => {
+  // Resolves true once the redirect to Google is underway, false if it could not start.
+  const loginWithGoogle = async (): Promise<boolean> => {
     const callbackURL = typeof window !== "undefined" ? window.location.href : "/";
-    void signIn.social({ provider: "google", callbackURL });
+    try {
+      const result = await signIn.social({ provider: "google", callbackURL });
+      // Only report success if Better Auth actually returned a URL to redirect to.
+      return !result?.error && !!result?.data?.url;
+    } catch {
+      return false;
+    }
   };
 
   const logout = () => {
